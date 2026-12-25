@@ -1,0 +1,15 @@
+[project]
+name = "ai-fraud-check"
+version = "1.0.0"
+description = "A small, complete fraud-check lab for a rewarded user-acquisition platform (1000 simulated users)."
+requires-python = ">=3.12"
+# Dependencies are pinned in requirements.txt / requirements-dev.txt.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]
+addopts = "-q"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore:.*encountered in matmul:RuntimeWarning",  # false alarm from numpy 2 + macOS Accelerate
+]

@@ -1,0 +1,71 @@
+# Fraud-check rules and thresholds.
+#
+# Each layer produces named signals. When a signal fires, its `weight` (0..1) is
+# combined with the other fired signals of the layer by a "noisy-OR":
+#     layer_score = 1 - (1 - w1) * (1 - w2) * ...
+# So one weak signal gives a small score and several signals together a high one.
+#
+# A signal with `shadow: true` is still computed and logged as a reason with a
+# "(shadow)" tag, but it does not change the score. Use this to test a new rule
+# safely before you enforce it.
+
+version: 1
+
+layers:
+  attribution:            # L1
+    ctit_too_short:        {weight: 0.55, seconds_below: 10}        # install hijacking / click injection
+    click_flooding:        {weight: 0.60, ctit_hours_above: 24, clicks_above: 50}
+    click_volume_high:     {weight: 0.35, clicks_above: 100}
+    unsigned_postback:     {weight: 0.70}                           # install not confirmed server-to-server
+    datacenter_install_ip: {weight: 0.40}
+
+  device_network:         # L2
+    emulator:              {weight: 0.60}
+    rooted_device:         {weight: 0.20}
+    datacenter_ip:         {weight: 0.50}
+    vpn_ip:                {weight: 0.15}
+    accounts_per_device:   {weight: 0.60, above: 2}                  # many accounts on one device
+    accounts_per_ip:       {weight: 0.30, above: 3}                  # mobile carrier + VPN exit IPs are ignored (shared by design)
+    linked_ring:           {weight: 0.45, size_above: 4}             # accounts linked by device / IP / payout account
+
+  behavior:               # L3
+    level_speed_outlier:   {weight: 0.45, robust_z_above: 6.0}       # compared with the population
+    robotic_timing:        {weight: 0.60, cv_below: 0.20, min_events: 10}
+    regular_sessions:      {weight: 0.30, cv_below: 0.10, min_sessions: 5}
+    fast_first_milestone:  {weight: 0.25, play_minutes_below: 20}
+    no_post_install_activity: {weight: 0.20}
+
+  payout_identity:        # L4
+    shared_payout_account: {weight: 0.60, users_above: 2}
+    payout_shared_by_two:  {weight: 0.10}                            # families do this; keep it weak
+    instant_cashout_new_account: {weight: 0.30, account_age_hours_below: 48, minutes_after_reward_below: 15}
+    cashout_velocity:      {weight: 0.30, per_day_above: 2}
+    account_takeover:      {weight: 0.75, recent_hours: 24}          # new device + new country + new payout account
+
+# Hard rules run before scoring. They give a fixed answer for clear cases.
+hard_rules:
+  impossible_level_speed: {levels_per_hour_above: 120, action: block}
+  emulator_on_datacenter: {action: block}
+  blacklist:
+    ips: []
+    devices: []
+    payout_accounts: []
+
+# How layer scores and ML scores become one 0..100 risk score.
+scoring:
+  # L1 says more about the traffic SOURCE than about the user, so it counts less here.
+  attribution_weight_in_user_score: 0.3
+  # rules        : noisy-OR of the 4 layer scores only
+  # anomaly      : 85% rules + 15% Isolation Forest anomaly score (no labels needed)
+  # supervised   : 50% rules + 50% Logistic Regression trained on feedback labels
+  # auto         : supervised if a trained model exists, else anomaly
+  mode: auto
+  anomaly_weight: 0.15
+  supervised_weight: 0.50
+
+# Risk score -> action. Values are lower bounds.
+# Feedback can write tuned thresholds to data/tuned_thresholds.yaml, which then win.
+thresholds:
+  block: 80
+  review: 60     # manual review (and KYC for cashouts)
+  hold: 35       # rewards held / shadow-throttled

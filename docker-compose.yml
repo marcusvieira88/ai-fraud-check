@@ -1,0 +1,55 @@
+# Everything runs locally:
+#   docker compose up -d                 -> postgres + api (http://localhost:8000/docs)
+#   docker compose run --rm lab demo     -> simulate, check, feedback, report
+name: fraud-check
+
+x-app: &app
+  build: .
+  image: ai-fraud-check:local
+  environment:
+    DATABASE_URL: postgresql+psycopg://fraud:fraud@postgres:5432/fraudcheck
+    FRAUD_WORLD: ${FRAUD_WORLD:-week1}
+  volumes:
+    - ./config:/app/config        # edit rules.yaml without rebuilding
+    - ./data:/app/data            # trained model + tuned thresholds
+    - ./reports:/app/reports      # HTML report
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_USER: fraud
+      POSTGRES_PASSWORD: fraud      # local lab only
+      POSTGRES_DB: fraudcheck
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"   # 5433 on the host to avoid clashing with a local Postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fraud -d fraudcheck"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    <<: *app
+    ports:
+      - "${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # One-shot commands: docker compose run --rm lab <simulate|check|feedback|report|demo> ...
+  lab:
+    <<: *app
+    profiles: ["lab"]
+    entrypoint: ["python", "-m", "fraudcheck"]
+    command: ["demo"]
+
+volumes:
+  pgdata:

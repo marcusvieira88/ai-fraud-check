@@ -1,0 +1,46 @@
+# Simulated population. Change the numbers, run `make simulate`, and see what the checks catch.
+seed: 42
+days: 14                      # how long we observe each user after install
+start: "2026-01-05T00:00:00"  # simulated calendar start (UTC)
+
+# Number of users per segment. The total is 1000.
+segments:
+  honest: 880
+  attribution_fraud: 20       # click flooding + install hijacking (about 2% install fraud)
+  bot_install: 10             # emulators on datacenter IPs, spoofed postbacks
+  device_farm: 40             # one operator, many accounts on a few devices
+  scripted_gameplay: 30       # automation that farms gameplay milestones
+  bonus_farmer: 15            # several accounts cash out to the same payout account
+  account_takeover: 5         # a real account taken over just before cashout
+
+# Honest users who look a bit suspicious. They are here on purpose: a good fraud
+# check must not block them (false positives).
+honest_noise:
+  vpn_share: 0.05             # privacy-minded users on a VPN
+  second_device_share: 0.08   # bought a new phone, or plays on a tablet too
+  traveller_share: 0.02       # cash out while abroad
+  household_pairs: 6          # pairs of family members sharing one payout account
+  power_player_share: 0.03    # very engaged players who level up fast
+  rooted_share: 0.01
+
+# Fraudsters who try to hide. A higher value makes them harder to catch.
+evasion:
+  scripted_jitter_share: 0.3  # bots that add random delays between actions
+  farm_residential_share: 0.4 # farm accounts that use residential proxies instead of a VPN
+
+# With --adapted (week 2 of the demo) fraudsters change tactics after being caught.
+adapted:
+  scripted_jitter_share: 1.0      # every bot now randomizes its timing
+  scripted_slowdown: 3.0          # ... and plays 3x slower, closer to a fast human
+  farm_residential_share: 0.7     # most farm accounts move to residential proxies
+  bonus_accounts_per_payout: 2    # only 2 accounts per payout account (looks like a family)
+  takeover_same_country: true     # attackers use a proxy in the victim's country
+
+# Rewards paid to users when they reach a level (the "milestones").
+milestones:
+  - {level: 10, reward: 0.50}
+  - {level: 25, reward: 1.50}
+  - {level: 50, reward: 4.00}
+
+# Secret shared with the (simulated) game server to sign postbacks.
+postback_secret: "lab-secret-change-me"
