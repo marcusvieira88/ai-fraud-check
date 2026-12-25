@@ -18,7 +18,7 @@
 | API | **FastAPI** (`/events`, `/score`, `/cashout`, `/labels`) | Shows real-time scoring the way a production fraud service is called. |
 | Storage | **PostgreSQL 16** (SQLAlchemy + psycopg), one **schema per simulated world** (`week1`, `week2`) | Same database as production systems; schemas make it easy to train on one week and test on the next. |
 | Rules | Plain Python rules + a **YAML file** for thresholds and blacklists | Rules and thresholds can change without changing code, as they do in production. |
-| ML score | **scikit-learn**: Isolation Forest (unsupervised) + Logistic Regression (supervised, trained on labels) | Shows both cases: before labels exist, and after the feedback loop has produced them. |
+| ML score | **scikit-learn**: Isolation Forest (unsupervised) + Logistic Regression and Gradient Boosting (supervised, trained on the same labels) | Shows both cases (before and after labels exist) and compares a simple, explainable model with a stronger one. |
 | Report | Generated **static HTML report** (precision, recall and cost per layer) | One command, nothing to host, easy to compare runs. |
 | Run | **Docker Compose** (`postgres`, `api`, one-shot `lab`) + `make` targets | `make demo` starts everything locally and runs the whole lab. |
 | Ground truth | The simulator stores each user's true type in a separate table that the checks **never read** | Lets us measure detection quality honestly. |
@@ -179,6 +179,6 @@ ai-fraud-check/                  (= infra/fraud-check)
 
 1. **GitHub:** push to the existing public repo `marcusvieira88/ai-fraud-check` as `marcusvieira88`.
 2. **Commit author:** `marcusvieira88` with the GitHub noreply email.
-3. **ML:** keep the two small scikit-learn models (rules-only still works if ML is disabled in `config/rules.yaml`).
+3. **ML:** Isolation Forest + Logistic Regression + Gradient Boosting, all scikit-learn (rules-only still works with `scoring.mode: rules`). The demo runs each supervised model with default and tuned thresholds to separate the model's effect from the tuning's effect.
 4. **Review UI:** static HTML report; an interactive review queue is a possible later extra.
 5. **Database:** PostgreSQL in Docker Compose instead of SQLite, so the whole lab starts locally with one command.

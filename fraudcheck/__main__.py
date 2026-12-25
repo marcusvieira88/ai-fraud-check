@@ -1,8 +1,9 @@
 """Command line: python -m fraudcheck <command>
 
     simulate  --world week1 [--seed 42] [--adapted]   create 1000 simulated users
-    check     --world week1 --run NAME [--mode ...]   run the fraud check for every user
-    feedback  --world week1 --run NAME                labels -> retrain -> tune thresholds
+    check     --world week1 --run NAME [--mode ...] [--default-thresholds]
+                                                      run the fraud check for every user
+    feedback  --world week1 --run NAME                labels -> train both models -> tune thresholds
     report    week1 [week2 ...]                       write reports/report.html
     demo                                              all of the above, end to end
     reset-learning                                    delete the trained model and tuned thresholds
@@ -29,14 +30,15 @@ def cmd_simulate(world: str, seed: int | None, adapted: bool) -> None:
     print(f"[simulate] world={world} seed={seed} adapted={adapted} rows={counts} ({time.time() - t:.1f}s)")
 
 
-def cmd_check(world: str, run: str, mode: str | None) -> None:
+def cmd_check(world: str, run: str, mode: str | None, use_tuned: bool = True) -> None:
     t = time.time()
     store = Store(world)
-    result = decide(load_dataset(store), load_rules(), mode=mode)
+    result = decide(load_dataset(store), load_rules(), mode=mode, use_tuned=use_tuned)
     store.save_decisions(run, result.decisions)
     s = summarize(load_run(store, run))
     actions = result.decisions["action"].value_counts().to_dict()
-    print(f"[check] world={world} run={run} mode={result.mode} actions={actions} "
+    thr = "tuned" if use_tuned and TUNED_PATH.exists() and result.mode in ml.SUPERVISED_MODES else "default"
+    print(f"[check] world={world} run={run} mode={result.mode} thresholds={thr} actions={actions} "
           f"fraud_caught={s['recall_any_action']:.0%} precision={s['precision_any_action']:.0%} "
           f"honest_with_friction={s['honest_with_friction']} ({time.time() - t:.1f}s)")
 
@@ -48,7 +50,7 @@ def cmd_feedback(world: str, run: str) -> None:
 
 
 def cmd_reset_learning() -> None:
-    for p in (ml.MODEL_PATH, TUNED_PATH):
+    for p in (*ml.MODEL_PATHS.values(), TUNED_PATH):
         if p.exists():
             p.unlink()
     print("[reset-learning] removed trained model and tuned thresholds")
@@ -63,7 +65,12 @@ def cmd_demo() -> None:
     cmd_check("week1", "rules_plus_anomaly", "anomaly")
     cmd_check("week2", "before_feedback", "anomaly")
     cmd_feedback("week1", "rules_plus_anomaly")
-    cmd_check("week2", "after_feedback", "supervised")
+    # Same labels, two models; each with config thresholds and with tuned thresholds.
+    # The pairs separate "what the model adds" from "what threshold tuning adds".
+    cmd_check("week2", "logistic_default_thr", "supervised", use_tuned=False)
+    cmd_check("week2", "logistic_tuned_thr", "supervised")
+    cmd_check("week2", "boosting_default_thr", "boosting", use_tuned=False)
+    cmd_check("week2", "boosting_tuned_thr", "boosting")
     out = build_report(["week1", "week2"])
     print(f"[report] {out}")
 
@@ -78,7 +85,8 @@ def main() -> None:
     c = sub.add_parser("check")
     c.add_argument("--world", default="week1")
     c.add_argument("--run", default="manual")
-    c.add_argument("--mode", choices=["rules", "anomaly", "supervised", "auto"], default=None)
+    c.add_argument("--mode", choices=["rules", "anomaly", "supervised", "boosting", "auto"], default=None)
+    c.add_argument("--default-thresholds", action="store_true", help="ignore tuned thresholds")
     f = sub.add_parser("feedback")
     f.add_argument("--world", default="week1")
     f.add_argument("--run", required=True)
@@ -91,7 +99,7 @@ def main() -> None:
     if a.cmd == "simulate":
         cmd_simulate(a.world, a.seed, a.adapted)
     elif a.cmd == "check":
-        cmd_check(a.world, a.run, a.mode)
+        cmd_check(a.world, a.run, a.mode, use_tuned=not a.default_thresholds)
     elif a.cmd == "feedback":
         cmd_feedback(a.world, a.run)
     elif a.cmd == "report":

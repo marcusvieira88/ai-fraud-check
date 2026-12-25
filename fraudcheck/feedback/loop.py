@@ -89,25 +89,29 @@ def tune_thresholds(scores: pd.Series, labels: pd.DataFrame) -> dict:
 
 
 def run_feedback(world: str, run: str) -> dict:
+    """Labels -> train BOTH supervised models on the same labels -> tune thresholds per model."""
     store = Store(world)
     counts = collect_labels(store, run)
     labels = load_labels(store)
     rules = load_rules()
     ds = load_dataset(store)
-
-    # Retrain on every user that has a label (features from the current rules).
-    base = decide(ds, rules, mode="rules")
-    info = ml.train_supervised(base.features, labels)
-
-    # Re-score with the new model and tune thresholds on the labeled users.
-    if TUNED_PATH.exists():
-        TUNED_PATH.unlink()  # tune from the config defaults, not from a previous tuning
-    scored = decide(ds, rules, mode="supervised")
     detailed = store.query("SELECT user_id, label, source FROM labels ORDER BY id").groupby("user_id").last()
-    tuned = tune_thresholds(scored.decisions["score"], detailed)
+
+    # Features from the current rules, for every user that has a label.
+    base = decide(ds, rules, mode="rules")
+    models, tuned = {}, {}
+    for mode in ml.SUPERVISED_MODES:
+        models[mode] = ml.train_supervised(base.features, labels, mode)
+        # Re-score with the new model (config thresholds) and tune its thresholds on the labeled users.
+        scored = decide(ds, rules, mode=mode, use_tuned=False)
+        tuned[mode] = tune_thresholds(scored.decisions["score"], detailed)
+
     TUNED_PATH.parent.mkdir(parents=True, exist_ok=True)
     TUNED_PATH.write_text(
-        "# Written by the feedback loop. Delete this file to go back to config/rules.yaml.\n"
+        "# Written by the feedback loop, one block per model.\n"
+        "# Delete this file to go back to config/rules.yaml.\n"
         + yaml.safe_dump(tuned)
     )
-    return {"labels_by_source": counts, "model": info, "tuned_thresholds": tuned}
+    return {"labels_by_source": counts, "models": {"logistic_regression": models["supervised"],
+                                                   "gradient_boosting": models["boosting"]},
+            "tuned_thresholds": tuned}

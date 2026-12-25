@@ -109,6 +109,34 @@ def _run_section(store: Store, run: str) -> tuple[str, dict]:
     return "\n".join(parts), s
 
 
+RUN_NOTES = """
+<p class="muted">Run names used by <code>make demo</code>: <code>rules_only</code> = no AI;
+<code>rules_plus_anomaly</code> / <code>before_feedback</code> = rules + Isolation Forest (no labels needed);
+<code>logistic_*</code> = rules + Logistic Regression; <code>boosting_*</code> = rules + Gradient Boosting.
+Both supervised models are trained on the same week-1 labels.
+<code>*_default_thr</code> uses the thresholds from <code>config/rules.yaml</code>, <code>*_tuned_thr</code> the
+thresholds tuned by the feedback loop, so each pair separates what the <b>model</b> adds from what
+<b>threshold tuning</b> adds.</p>
+"""
+
+
+def _segment_comparison(store: Store, runs: list[str]) -> str:
+    """Users caught per segment, one column per run: shows WHICH fraud each model adds."""
+    cols = {}
+    for run in runs:
+        d = m.load_run(store, run)
+        caught = d.groupby("segment")["caught"].sum().astype(int)
+        size = d.groupby("segment").size()
+        col = {seg: f"{caught[seg]}/{size[seg]}" for seg in size.index if seg != "honest"}
+        col["honest with friction"] = str(int(((d["segment"] == "honest") & (d["action"] != "approve")).sum()))
+        cols[run] = col
+    df = pd.DataFrame(cols)
+    order = [s for s in m.FRAUD_SEGMENTS if s in df.index] + ["honest with friction"]
+    df = df.reindex(order)
+    df.index.name = "segment (caught / users)"
+    return "<h3>Caught per segment, all runs</h3>" + _table(df)
+
+
 def build_report(worlds: list[str], out: Path | None = None) -> Path:
     sections, compare = [], []
     for world in worlds:
@@ -117,6 +145,8 @@ def build_report(worlds: list[str], out: Path | None = None) -> Path:
         sections.append(f"<h2>World <code>{html.escape(world)}</code></h2>")
         if not runs:
             sections.append("<p class='muted'>No decision runs yet.</p>")
+        else:
+            sections.append(_segment_comparison(store, runs))
         for run in runs:
             body, s = _run_section(store, run)
             sections.append(body)
@@ -133,6 +163,7 @@ def build_report(worlds: list[str], out: Path | None = None) -> Path:
 <p class="muted">Generated {datetime.now():%Y-%m-%d %H:%M}. Simulated users only. Ground truth is used here
 for evaluation and is never read by the checks.</p>
 <h2>Runs compared</h2>
+{RUN_NOTES}
 {_table(cmp_df) if len(cmp_df) else "<p>No runs.</p>"}
 {''.join(sections)}
 </main></body></html>"""

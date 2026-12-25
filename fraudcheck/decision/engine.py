@@ -4,7 +4,7 @@
         │ none
         ▼
     rule score  = noisy-OR(0.3 * L1, L2, L3, L4)       (0..1)
-    + ML score  = Isolation Forest and/or Logistic Regression
+    + ML score  = Isolation Forest, Logistic Regression or Gradient Boosting
         ▼
     risk score 0..100  ──thresholds──►  approve | hold | review | block
 
@@ -38,10 +38,12 @@ class EngineResult:
     mode: str
 
 
-def thresholds(rules: dict) -> dict:
+def thresholds(rules: dict, mode: str, use_tuned: bool = True) -> dict:
+    """Thresholds from config/rules.yaml, overridden by the ones the feedback loop tuned
+    for this scoring mode (each model has its own score distribution, so its own cut-offs)."""
     t = dict(rules["thresholds"])
-    if TUNED_PATH.exists():
-        t.update(load_yaml(TUNED_PATH) or {})
+    if use_tuned and TUNED_PATH.exists():
+        t.update((load_yaml(TUNED_PATH) or {}).get(mode, {}))
     return t
 
 
@@ -68,15 +70,16 @@ def run_layers(ds: Dataset, rules: dict, secret: str | None = None) -> tuple[pd.
     return features, reasons
 
 
-def decide(ds: Dataset, rules: dict, mode: str | None = None, secret: str | None = None) -> EngineResult:
+def decide(ds: Dataset, rules: dict, mode: str | None = None, secret: str | None = None,
+           use_tuned: bool = True) -> EngineResult:
     features, layer_reasons = run_layers(ds, rules, secret)
     scoring = rules["scoring"]
     mode = mode or scoring.get("mode", "auto")
-    supervised = ml.load_supervised() if mode in ("auto", "supervised") else None
-    if mode == "auto":
-        mode = "supervised" if supervised is not None else "anomaly"
-    if mode == "supervised" and supervised is None:
-        raise RuntimeError("mode=supervised but no trained model: run the feedback step first")
+    if mode == "auto":  # best trained model available, else the label-free anomaly model
+        mode = next((m for m in ("boosting", "supervised") if ml.MODEL_PATHS[m].exists()), "anomaly")
+    supervised = ml.load_supervised(mode) if mode in ml.SUPERVISED_MODES else None
+    if mode in ml.SUPERVISED_MODES and supervised is None:
+        raise RuntimeError(f"mode={mode} but no trained model: run the feedback step first")
 
     w1 = scoring.get("attribution_weight_in_user_score", 0.3)
     rule_score = 1 - (1 - w1 * features["l1_score"]) * (1 - features["l2_score"]) \
@@ -87,7 +90,7 @@ def decide(ds: Dataset, rules: dict, mode: str | None = None, secret: str | None
         w = scoring["anomaly_weight"]
         features["anomaly"] = ml.anomaly_scores(features)
         risk = (1 - w) * rule_score + w * features["anomaly"]
-    elif mode == "supervised":
+    elif mode in ml.SUPERVISED_MODES:
         w = scoring["supervised_weight"]
         features["fraud_probability"] = ml.supervised_scores(supervised, features)
         risk = (1 - w) * rule_score + w * features["fraud_probability"]
@@ -95,7 +98,7 @@ def decide(ds: Dataset, rules: dict, mode: str | None = None, secret: str | None
         raise ValueError(f"unknown scoring mode {mode}")
 
     hard = hard_rules.apply(ds, features, rules)
-    t = thresholds(rules)
+    t = thresholds(rules, mode, use_tuned)
     rows = {}
     for uid in features.index:
         reasons = list(hard[uid])
@@ -103,7 +106,7 @@ def decide(ds: Dataset, rules: dict, mode: str | None = None, secret: str | None
             reasons += [f"{key.upper()}:{r}" for r in layer_reasons[key][uid]]
         if mode == "anomaly" and features.at[uid, "anomaly"] > 0.97:
             reasons.append(f"ML:anomaly top {100 * (1 - features.at[uid, 'anomaly']):.0f}%")
-        if mode == "supervised" and features.at[uid, "fraud_probability"] > 0.5:
+        if mode in ml.SUPERVISED_MODES and features.at[uid, "fraud_probability"] > 0.5:
             reasons.append(f"ML:fraud_probability {features.at[uid, 'fraud_probability']:.2f}")
         score = 100.0 if hard[uid] else round(100 * float(risk[uid]), 1)
         rows[uid] = {

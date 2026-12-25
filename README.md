@@ -32,19 +32,36 @@ make open        # opens reports/report.html
 | 2 | Simulates **week 2**: new users, and the fraudsters have **adapted** (slower bots, residential proxies, fewer accounts per payout account, takeovers from the victim's country) |
 | 3 | Checks week 1 with rules only, then rules + anomaly model |
 | 4 | Checks week 2 with what we knew in week 1 (`before_feedback`) |
-| 5 | **Feedback loop** on week 1: simulated reviewers, chargebacks, clawbacks and an audit sample produce labels; a model is trained; thresholds are tuned |
-| 6 | Checks week 2 again with the trained model (`after_feedback`) |
+| 5 | **Feedback loop** on week 1: simulated reviewers, chargebacks, clawbacks and an audit sample produce labels; **two models** are trained on them (Logistic Regression and Gradient Boosting); thresholds are tuned per model |
+| 6 | Checks week 2 with each model, once with the default thresholds and once with the tuned ones |
 | 7 | Writes `reports/report.html` comparing all runs |
 
-Typical result (seed 42/43):
+Typical result on week 2, after the fraudsters adapted (seed 42/43):
 
-| Run | Fraud caught | Precision | Honest users with friction |
+| Run (week 2) | AI used | Fraud caught | Precision | Honest users with friction |
+|---|---|---|---|---|
+| before_feedback | Isolation Forest (no labels) | 75% | 92% | 7 |
+| logistic_default_thr | Logistic Regression | 84% | 93% | 8 |
+| logistic_tuned_thr | Logistic Regression + tuned thresholds | 85% | 85% | 18 |
+| **boosting_default_thr** | **Gradient Boosting** | **93%** | **94%** | **7** |
+| boosting_tuned_thr | Gradient Boosting + tuned thresholds | 93% | 87% | 17 |
+
+What this shows:
+- Fraudsters adapt and the week-1 checks lose a quarter of the fraud.
+- The **models** win most of it back, without hurting more honest users. Gradient boosting catches 13 of the 15 adapted bonus farmers (Logistic Regression: 4). They now share a payout account only in pairs, like a family; the fraud signal is the **combination** "shared by two **and** cashout minutes after the first reward". Trees learn such combinations; a linear model only adds signals up.
+- **Threshold tuning** on week-1 labels barely adds recall and more than doubles honest friction. Tuned numbers do not transfer well to a week where attackers behave differently, which is why production systems run new thresholds in shadow mode first.
+
+## Where AI is used
+
+Layers L1–L4 are hand-written rules and statistics (`config/rules.yaml`), so every signal is explainable. Machine learning is used in **L5, the decision engine**, on the features the layers compute:
+
+| Model | Needs labels | Share of the risk score | Scoring mode |
 |---|---|---|---|
-| week1 / rules_only | 100% | 94% | 6 |
-| week2 / before_feedback | 75% | 92% | 7 |
-| week2 / after_feedback | 85% | 85% | 18 |
+| Isolation Forest | no | 15% | `anomaly` |
+| Logistic Regression | yes (feedback) | 50% | `supervised` |
+| Gradient Boosting (scikit-learn `HistGradientBoostingClassifier`) | yes (feedback) | 50% | `boosting` |
 
-The last two rows are the point of the lab: fraudsters adapt, you win part of it back with feedback, and **every gain in recall has a cost in honest users hurt**.
+`make feedback` prints each model's 5-fold cross-validated ROC AUC / average precision on the labels and its most important features.
 
 ## The real-time API
 
@@ -73,8 +90,8 @@ curl -s -X POST localhost:8000/cashouts -H 'content-type: application/json' -d '
 ```bash
 make help
 make simulate WORLD=week3 SEED=7 ADAPTED=1     # another world
-make check    WORLD=week3 RUN=try1 MODE=rules  # rules | anomaly | supervised | auto
-make feedback WORLD=week3 RUN=try1             # labels -> train -> tune thresholds
+make check    WORLD=week3 RUN=try1 MODE=rules  # rules | anomaly | supervised | boosting | auto
+make feedback WORLD=week3 RUN=try1             # labels -> train both models -> tune thresholds
 make report   WORLDS="week1 week3"
 make psql                                       # SQL shell: SET search_path TO week1;
 make test                                       # unit + end-to-end tests in the container
@@ -91,7 +108,7 @@ Prefer a local Python? `make local-setup && make local-demo` (only Postgres runs
 | `config/rules.yaml` | every signal weight, threshold, hard rule, blacklist, scoring mode |
 | `fraudcheck/simulator/` | the simulated world (the only place that knows who is a fraudster) |
 | `fraudcheck/layers/` | L1-L4, one file each, each starts with an explanation |
-| `fraudcheck/decision/` | L5: hard rules, ML models, engine |
+| `fraudcheck/decision/` | L5: hard rules, ML models (Isolation Forest, Logistic Regression, Gradient Boosting), engine |
 | `fraudcheck/feedback/` | delayed labels, retraining, threshold tuning |
 | `fraudcheck/api/` | FastAPI service |
 | `fraudcheck/report/` | metrics + HTML report |

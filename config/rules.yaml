@@ -58,13 +58,14 @@ scoring:
   # rules        : noisy-OR of the 4 layer scores only
   # anomaly      : 85% rules + 15% Isolation Forest anomaly score (no labels needed)
   # supervised   : 50% rules + 50% Logistic Regression trained on feedback labels
-  # auto         : supervised if a trained model exists, else anomaly
+  # boosting     : 50% rules + 50% Gradient Boosting trained on the same labels
+  # auto         : boosting, else supervised, whichever trained model exists; else anomaly
   mode: auto
   anomaly_weight: 0.15
   supervised_weight: 0.50
 
 # Risk score -> action. Values are lower bounds.
-# Feedback can write tuned thresholds to data/tuned_thresholds.yaml, which then win.
+# Feedback writes tuned thresholds per model to data/tuned_thresholds.yaml, which then win.
 thresholds:
   block: 80
   review: 60     # manual review (and KYC for cashouts)
