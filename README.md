@@ -65,16 +65,16 @@ Layers L1–L4 are hand-written rules and statistics (`config/rules.yaml`), so e
 
 ## The real-time API
 
-`make up` starts the API at http://localhost:8000/docs (Swagger UI). It works on world `week1` (change with `FRAUD_WORLD=week2 make up`).
+`make up` starts the API at http://localhost:9000/docs (Swagger UI). It works on world `week1` (change with `FRAUD_WORLD=week2 make up`).
 
-Port 8000 or 5433 already used by something else? Pick other host ports: `API_PORT=8001 POSTGRES_PORT=5434 make demo` (then use `localhost:8001`).
+Port 9000 or 5433 already used by something else? Pick other host ports: `API_PORT=9001 POSTGRES_PORT=5434 make demo` (then use `localhost:9001`).
 
 ```bash
 # Score an existing simulated user
-curl -s localhost:8000/users/u042-0007/score | jq
+curl -s localhost:9000/users/u042-0007/score | jq
 
 # A cashout request goes through the cashout gate
-curl -s -X POST localhost:8000/cashouts -H 'content-type: application/json' -d '{
+curl -s -X POST localhost:9000/cashouts -H 'content-type: application/json' -d '{
   "user_id": "u042-0007", "amount": 3.0, "payout_account": "wallet-abc",
   "device_id": "new-device", "ip": "203.0.113.9", "country": "BR"}' | jq
 ```

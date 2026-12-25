@@ -1,5 +1,5 @@
 # Everything runs locally:
-#   docker compose up -d                 -> postgres + api (http://localhost:8000/docs)
+#   docker compose up -d                 -> postgres + api (http://localhost:9000/docs)
 #   docker compose run --rm lab demo     -> simulate, check, feedback, report
 name: fraud-check
 
@@ -37,9 +37,9 @@ services:
   api:
     <<: *app
     ports:
-      - "${API_PORT:-8000}:8000"
+      - "${API_PORT:-9000}:9000"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9000/health')"]
       interval: 5s
       timeout: 3s
       retries: 10

@@ -13,5 +13,5 @@ COPY pyproject.toml ./
 RUN mkdir -p data reports && useradd --create-home --uid 1000 lab && chown -R lab /app
 USER lab
 
-EXPOSE 8000
-CMD ["uvicorn", "fraudcheck.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+EXPOSE 9000
+CMD ["uvicorn", "fraudcheck.api.app:app", "--host", "0.0.0.0", "--port", "9000"]

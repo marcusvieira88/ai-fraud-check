@@ -11,7 +11,7 @@ MODE    ?= auto
 help:            ## show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
 
-up:              ## start postgres + api (http://localhost:8000/docs; other port: API_PORT=8001 make up)
+up:              ## start postgres + api (http://localhost:9000/docs; other port: API_PORT=9001 make up)
 	$(COMPOSE) up -d --build postgres api
 
 down:            ## stop containers (data is kept)
