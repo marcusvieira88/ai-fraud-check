@@ -11,7 +11,7 @@ MODE    ?= auto
 help:            ## show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
 
-up:              ## start postgres + api (http://localhost:8000/docs)
+up:              ## start postgres + api (http://localhost:8000/docs; other port: API_PORT=8001 make up)
 	$(COMPOSE) up -d --build postgres api
 
 down:            ## stop containers (data is kept)
@@ -33,7 +33,7 @@ demo: up         ## full story: week1 -> feedback -> week2, then write reports/r
 simulate: up     ## create 1000 users:  make simulate WORLD=week1 [SEED=42] [ADAPTED=1]
 	$(LAB) simulate --world $(WORLD) $(if $(SEED),--seed $(SEED)) $(if $(ADAPTED),--adapted)
 
-check: up        ## score everyone:     make check WORLD=week1 RUN=my_run MODE=rules|anomaly|supervised|auto
+check: up        ## score everyone:     make check WORLD=week1 RUN=my_run MODE=rules|anomaly|supervised|boosting|auto
 	$(LAB) check --world $(WORLD) --run $(RUN) --mode $(MODE)
 
 feedback: up     ## labels + retrain:   make feedback WORLD=week1 RUN=my_run
