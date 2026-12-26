@@ -4,193 +4,302 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>fraud-check lab</title>
+<link rel="icon" href="data:,">
 <style>
 :root {
-  --bg: #f6f7f9; --panel: #ffffff; --ink: #1c2330; --muted: #5d6778; --line: #dfe3ea; --accent: #2f5fd0;
-  --ok: #1d7a46; --ok-bg: #e3f4ea; --hold: #8a6100; --hold-bg: #fbf0d4; --review: #9a4a00; --review-bg: #fde5d2;
-  --block: #b3261e; --block-bg: #fbe1df; --chip: #eef1f6; --code: #f0f2f6;
+  --bg: #f4f6f9; --panel: #ffffff; --ink: #1b2230; --muted: #5b6577; --faint: #8a93a3; --line: #e0e4eb;
+  --accent: #2f5fd0; --accent-ink: #ffffff; --accent-soft: #e8eefc;
+  --ok: #1b7444; --ok-bg: #e2f3e9; --hold: #7d5900; --hold-bg: #fbf0d2; --review: #9a4700; --review-bg: #fde4cf;
+  --block: #b3261e; --block-bg: #fbe0dd; --chip: #eef1f6; --code: #eff2f6;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #11151c; --panel: #181d26; --ink: #e4e8ef; --muted: #98a2b3; --line: #2a313d; --accent: #7aa2ff;
-    --ok: #6fd39a; --ok-bg: #173325; --hold: #f0c65a; --hold-bg: #3a2f12; --review: #ffad6b; --review-bg: #3d2516;
-    --block: #ff8b82; --block-bg: #421c1a; --chip: #232a35; --code: #202733;
+    --bg: #10141b; --panel: #171c25; --ink: #e5e9f0; --muted: #a0a9b8; --faint: #6f7888; --line: #2a313d;
+    --accent: #7ea4ff; --accent-ink: #0d1320; --accent-soft: #1d2840;
+    --ok: #74d6a0; --ok-bg: #16311f; --hold: #f0c65a; --hold-bg: #372c10; --review: #ffae6e; --review-bg: #3b2414;
+    --block: #ff8d84; --block-bg: #401b19; --chip: #222a36; --code: #1f2631;
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; font: 14px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--ink); }
-header { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 10px 18px; background: var(--panel);
-  border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 2; }
-header h1 { font-size: 16px; margin: 0 8px 0 0; }
-header label { color: var(--muted); font-size: 12px; }
-.stats { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
-.stat { background: var(--chip); border-radius: 8px; padding: 4px 10px; font-size: 12px; color: var(--muted); }
-.stat b { color: var(--ink); font-size: 14px; margin-left: 4px; }
-main { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(480px, 1.35fr); gap: 14px; padding: 14px 18px; }
-@media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
-.panel h2 { font-size: 14px; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.panel h3 { font-size: 13px; margin: 14px 0 6px; color: var(--muted); font-weight: 600; }
-.hint { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
+body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+
+/* ---------- header */
+header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 12px 20px; }
+.head-row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+header h1 { font-size: 17px; margin: 0; }
+header .sub { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+.controls { display: flex; gap: 14px; margin-left: auto; flex-wrap: wrap; }
+.controls label { display: flex; flex-direction: column; font-size: 11px; color: var(--muted); gap: 2px; }
+.kpis { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.kpi { background: var(--chip); border-radius: 8px; padding: 6px 12px; min-width: 110px; }
+.kpi .v { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.kpi .k { font-size: 11px; color: var(--muted); }
+
+/* ---------- layout */
+main { display: grid; grid-template-columns: minmax(400px, 1fr) minmax(500px, 1.3fr); gap: 16px; padding: 16px 20px 40px; align-items: start; }
+@media (max-width: 1050px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+.card h2 { font-size: 15px; margin: 0 0 2px; display: flex; align-items: center; gap: 8px; }
+.card .lead { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+.step { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 700; flex: none; }
+h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 16px 0 8px; font-weight: 600; }
+
+/* ---------- inputs & buttons */
 input, select, button { font: inherit; color: inherit; }
-input, select { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; min-width: 0; }
+input, select { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-width: 0; width: 100%; }
 input[type=checkbox] { width: auto; }
-button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 500; }
-button.ghost { background: var(--chip); color: var(--ink); }
-button.small { padding: 3px 8px; font-size: 12px; }
-button:disabled { opacity: .5; cursor: wait; }
-.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 10px; margin-bottom: 10px; }
-.grid label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
-.grid label.check { flex-direction: row; align-items: center; gap: 6px; }
-.presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+button { border: 0; border-radius: 8px; padding: 8px 16px; cursor: pointer; font-weight: 600; }
+button.primary { background: var(--accent); color: var(--accent-ink); }
+button.secondary { background: var(--chip); color: var(--ink); border: 1px solid var(--line); }
+button.secondary:hover { border-color: var(--accent); }
+button[aria-busy=true] { opacity: .7; cursor: progress; }
+button[aria-busy=true]::after { content: " …"; }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.form { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px 12px; margin: 10px 0 12px; }
+.form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.form label.check { flex-direction: row; align-items: center; gap: 6px; color: var(--ink); }
+details.custom > summary { cursor: pointer; color: var(--accent); font-size: 13px; margin: 4px 0; }
+
+/* ---------- selectable option cards (presets) */
+.options { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px; }
+.opt { text-align: left; background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 9px 11px;
+  font-weight: 400; display: flex; flex-direction: column; gap: 3px; position: relative; }
+.opt:hover { border-color: var(--accent); }
+.opt b { font-size: 13px; padding-right: 18px; }
+.opt span { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.opt em { font-style: normal; font-size: 11px; color: var(--faint); }
+.opt[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent) inset; }
+.opt[aria-pressed=true]::after { content: "✓"; position: absolute; top: 7px; right: 10px; color: var(--accent); font-weight: 700; }
+.opt.fraud b::before { content: "⚠ "; color: var(--review); }
+
+/* ---------- inline result messages */
+.notice { border-radius: 8px; padding: 9px 12px; margin: 12px 0 0; font-size: 13px; display: flex; gap: 10px; align-items: flex-start;
+  border: 1px solid var(--line); background: var(--chip); }
+.notice:empty { display: none; }
+.notice .x { margin-left: auto; background: none; padding: 0 4px; color: var(--muted); font-weight: 400; }
+.notice.approve, .notice.ok { background: var(--ok-bg); border-color: transparent; }
+.notice.hold { background: var(--hold-bg); border-color: transparent; }
+.notice.review { background: var(--review-bg); border-color: transparent; }
+.notice.block, .notice.error { background: var(--block-bg); border-color: transparent; }
+
+/* ---------- tables, badges */
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 4px 6px; border-bottom: 1px solid var(--line); }
-td { padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+td { padding: 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 tbody tr.click { cursor: pointer; }
-tbody tr.click:hover, tbody tr.sel { background: var(--chip); }
+tbody tr.click:hover { background: var(--chip); }
+tbody tr.sel { background: var(--accent-soft); }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
-.scroll { max-height: 62vh; overflow: auto; }
-.badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+.scroll { max-height: 60vh; overflow: auto; }
+.badge { display: inline-block; padding: 1px 9px; border-radius: 10px; font-size: 12px; font-weight: 650; white-space: nowrap; }
 .approve, .paid { color: var(--ok); background: var(--ok-bg); }
 .hold { color: var(--hold); background: var(--hold-bg); }
 .review { color: var(--review); background: var(--review-bg); }
 .block { color: var(--block); background: var(--block-bg); }
-.truth { font-size: 12px; color: var(--muted); }
-.truth.fraud { color: var(--block); }
-.verdict { display: flex; gap: 14px; align-items: center; padding: 12px; border-radius: 8px; margin-bottom: 10px; }
-.verdict .big { font-size: 22px; font-weight: 700; text-transform: uppercase; }
-.verdict .score { font-size: 13px; }
-.bars { display: grid; grid-template-columns: 170px 1fr 44px; gap: 4px 8px; align-items: center; font-size: 12px; margin-bottom: 8px; }
+.who { font-size: 12px; }
+.who.fraud { color: var(--block); }
+.filters { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+
+/* ---------- decision */
+.verdict { border-radius: 10px; padding: 14px 16px; display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; align-items: center; }
+.verdict .big { font-size: 24px; font-weight: 750; text-transform: uppercase; letter-spacing: .02em; grid-row: span 2; }
+.gauge { position: relative; height: 10px; border-radius: 5px; margin: 14px 0 4px;
+  background: linear-gradient(90deg, var(--ok-bg) 0 35%, var(--hold-bg) 35% 60%, var(--review-bg) 60% 80%, var(--block-bg) 80%); }
+.gauge i { position: absolute; top: -4px; width: 4px; height: 18px; background: var(--ink); border-radius: 2px; transform: translateX(-2px); }
+.gauge-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--faint); }
+.layers { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.layer { display: grid; grid-template-columns: 190px 1fr 36px; gap: 10px; align-items: center; font-size: 13px; }
+.layer small { display: block; color: var(--faint); font-size: 11px; line-height: 1.2; }
 .bar { height: 8px; background: var(--chip); border-radius: 4px; overflow: hidden; }
-.bar i { display: block; height: 100%; background: var(--accent); }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
 ul.reasons { margin: 0; padding: 0; list-style: none; }
-ul.reasons li { padding: 6px 0; border-bottom: 1px solid var(--line); }
-ul.reasons code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+ul.reasons li { padding: 8px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 120px 1fr; gap: 10px; }
+ul.reasons li:last-child { border-bottom: 0; }
+ul.reasons .layer-tag { font-size: 11px; font-weight: 650; color: var(--muted); text-transform: uppercase; padding-top: 2px; }
 ul.reasons .why { color: var(--muted); font-size: 12px; display: block; margin-top: 2px; }
-.money { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 10px; }
-.money div { background: var(--chip); border-radius: 8px; padding: 6px 8px; font-size: 11px; color: var(--muted); }
-.money b { display: block; font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.toast { position: fixed; bottom: 18px; right: 18px; max-width: 460px; padding: 10px 14px; border-radius: 8px;
-  background: var(--ink); color: var(--panel); box-shadow: 0 4px 18px rgba(0,0,0,.25); display: none; z-index: 5; }
-.toast.err { background: var(--block); color: #fff; }
-.empty { color: var(--muted); padding: 30px 0; text-align: center; }
-details summary { cursor: pointer; color: var(--muted); font-size: 12px; margin: 10px 0 4px; }
-.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+
+/* ---------- money */
+.money { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 4px; }
+.money div { background: var(--chip); border-radius: 8px; padding: 7px 9px; font-size: 11px; color: var(--muted); }
+.money div.main { background: var(--accent-soft); }
+.money b { display: block; font-size: 17px; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.empty { color: var(--muted); padding: 40px 10px; text-align: center; }
+.empty b { color: var(--ink); display: block; font-size: 15px; margin-bottom: 6px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 14px; font-size: 13px; }
+.facts div span { display: block; font-size: 11px; color: var(--faint); }
+details.more > summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-top: 12px; }
+.howto { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.howto ol { margin: 6px 0 0; padding-left: 20px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>fraud-check lab</h1>
-  <label>World <select id="world"></select></label>
-  <label>Scoring <select id="mode"></select></label>
-  <span class="hint" id="modeInfo" style="margin:0"></span>
-  <div class="stats" id="stats"></div>
+  <div class="head-row">
+    <div>
+      <h1>fraud-check lab</h1>
+      <p class="sub">Create fake players, make them play and cash out, and see how the 5-layer fraud check judges them.</p>
+    </div>
+    <div class="controls">
+      <label>Data set (world)<select id="world"></select></label>
+      <label>Decision model<select id="mode"></select></label>
+    </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="notice" id="headNotice"></div>
 </header>
 
 <main>
 <section>
-  <div class="panel">
-    <h2>1 · New install <span class="hint" style="margin:0">a user installs the game from an ad</span></h2>
-    <p class="hint">Pick a pattern, adjust the fields if you like, then create the user. The checks see it like any simulated user.</p>
-    <div class="presets" id="installPresets"></div>
-    <div class="grid">
-      <label>Country <input id="i_country" value="US" maxlength="2"></label>
-      <label>Device
-        <select id="i_device"><option value="new">new real phone</option><option value="emulator">emulator</option><option value="reuse">same phone as user…</option></select></label>
-      <label>Reuse device of user <input id="i_reuse" placeholder="user id"></label>
-      <label>IP type
-        <select id="i_ip"><option>residential</option><option>mobile</option><option>vpn</option><option>datacenter</option></select></label>
-      <label>Same IP as user <input id="i_sameip" placeholder="optional user id"></label>
-      <label>Click → install (sec) <input id="i_ctit" type="number" value="90"></label>
-      <label>Extra clicks on device <input id="i_clicks" type="number" value="0" min="0" max="500"></label>
-      <label>Really is (truth) <select id="i_truth"></select></label>
-      <label class="check"><input id="i_signed" type="checkbox" checked> server-signed postback</label>
-      <label class="check"><input id="i_rooted" type="checkbox"> rooted</label>
-    </div>
-    <button id="btnInstall">Create install</button>
+  <div class="card">
+    <h2><span class="step">1</span> Create a player</h2>
+    <p class="lead">Choose what kind of player to simulate. The fraud check does not know which one you picked: it only sees the install data.</p>
+    <div class="options" id="installOptions"></div>
+    <details class="custom">
+      <summary>Customize the install details</summary>
+      <div class="form">
+        <label>Country <input id="i_country" value="US" maxlength="2"></label>
+        <label>Phone
+          <select id="i_device"><option value="new">new real phone</option><option value="emulator">emulator (fake phone)</option><option value="reuse">same phone as another player</option></select></label>
+        <label>…same phone as player <input id="i_reuse" placeholder="player id"></label>
+        <label>Internet connection
+          <select id="i_ip"><option value="residential">home Wi-Fi</option><option value="mobile">mobile data</option><option value="vpn">VPN</option><option value="datacenter">datacenter / server</option></select></label>
+        <label>Seconds from ad click to install <input id="i_ctit" type="number" value="90"></label>
+        <label>Extra ad clicks from this phone <input id="i_clicks" type="number" value="0" min="0" max="500"></label>
+        <label>What it really is (for scoring the lab) <select id="i_truth"></select></label>
+        <label class="check"><input id="i_signed" type="checkbox" checked> install confirmed by game server</label>
+        <label class="check"><input id="i_rooted" type="checkbox"> rooted phone</label>
+      </div>
+    </details>
+    <div class="actions" style="margin-top:12px"><button class="primary" id="btnInstall">Create player</button>
+      <span class="muted small" id="installHint"></span></div>
+    <div class="notice" id="installNotice"></div>
   </div>
 
-  <div class="panel">
-    <h2>Users
-      <span class="row" style="margin:0">
-        <input id="q" placeholder="search id" size="10">
-        <select id="fAction"><option value="">any action</option><option>approve</option><option>hold</option><option>review</option><option>block</option></select>
-        <select id="fTruth"><option value="">any truth</option></select>
-      </span>
-    </h2>
+  <div class="card">
+    <h2>All players</h2>
+    <p class="lead">Newest first. Click a row to open the player.</p>
+    <div class="filters">
+      <input id="q" placeholder="Search player id">
+      <select id="fAction"><option value="">Any decision</option><option value="approve">approve</option><option value="hold">hold</option><option value="review">review</option><option value="block">block</option></select>
+      <select id="fTruth"><option value="">Any real type</option></select>
+    </div>
     <div class="scroll"><table>
-      <thead><tr><th>User</th><th>Really is</th><th>Decision</th><th class="num">Risk</th><th class="num">Earned</th><th>Top reason</th></tr></thead>
+      <thead><tr><th>Player</th><th>Really is</th><th>Decision</th><th class="num" title="0 = safe, 100 = certain fraud">Risk</th><th class="num">Earned $</th><th>Main reason</th></tr></thead>
       <tbody id="users"></tbody>
     </table></div>
-    <p class="hint" style="margin-top:8px">Newest users first. "Really is" comes from the simulator's ground truth: the checks never read it.</p>
+    <div class="legend">
+      <span><span class="badge approve">approve</span> paid automatically</span>
+      <span><span class="badge hold">hold</span> rewards delayed</span>
+      <span><span class="badge review">review</span> a person checks, KYC for cashout</span>
+      <span><span class="badge block">block</span> account blocked</span>
+    </div>
   </div>
 </section>
 
-<section id="detail">
-  <div class="panel"><div class="empty">Create an install or pick a user from the list.</div></div>
-</section>
+<section id="detail"></section>
 </main>
-<div class="toast" id="toast"></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const money = (v) => (v ?? 0).toFixed(2);
-let current = null, state = null;
+const money = (v) => "$" + (v ?? 0).toFixed(2);
+const isFraud = (t) => t && t !== "honest" && t !== "unknown";
 
+let state = null;          // world, mode, segments, milestones
+let current = null;        // selected player id
+let detail = null;         // last loaded player
+let farmPhoneOf = null;    // first device-farm player of this session (later ones reuse its phone)
+let notes = {};            // per-panel inline messages that survive re-rendering
+
+// ------------------------------------------------------------- text
+const ACTION = {
+  approve: ["Approved", "Looks like a real player. Rewards and cashouts are paid automatically."],
+  hold: ["On hold", "A bit suspicious. Rewards are delayed for a while before they can be paid."],
+  review: ["Manual review", "Risky. A person checks the account, and a cashout needs an identity check (KYC)."],
+  block: ["Blocked", "Fraud. The account is blocked and cashouts are refused."],
+};
+const LAYERS = {
+  l1: ["L1 · Ad attribution", "Was the install really caused by the ad?"],
+  l2: ["L2 · Device & network", "Real phone? Shared with other accounts? VPN or server IP?"],
+  l3: ["L3 · Gameplay behaviour", "Does the player play like a human?"],
+  l4: ["L4 · Payout & identity", "Is the money going somewhere suspicious?"],
+};
+const TAG = {L1: "L1 · Ad", L2: "L2 · Device", L3: "L3 · Gameplay", L4: "L4 · Payout", ML: "L5 · AI model", hard: "Hard rule"};
 const WHY = {
-  ctit_too_short: "Install came seconds after the ad click: no real person downloads that fast. Typical of click injection.",
-  click_flooding: "Many clicks from this device and a very long click-to-install time: the source spams clicks to steal credit.",
-  click_volume_high: "Unusually many ad clicks from one device.",
-  unsigned_postback: "The install was not confirmed by the game server (no valid HMAC signature), so it may be faked.",
-  datacenter_install_ip: "Installed from a datacenter IP (servers, not homes or phones).",
-  emulator: "The device is an emulator, not a real phone.",
-  rooted_device: "Rooted phone: makes tampering easier. Weak on its own.",
-  datacenter_ip: "Sessions come from datacenter IPs.",
-  vpn_ip: "Sessions come from VPN IPs. Weak: many honest users use a VPN.",
-  accounts_per_device: "Several accounts use the same phone: typical of device farms.",
-  accounts_per_ip: "Many accounts share one home IP (mobile carriers and VPNs are ignored).",
-  linked_ring: "Linked to a group of accounts through shared devices, IPs or payout accounts.",
-  level_speed_outlier: "Levels much faster than the rest of the population (robust z-score).",
-  robotic_timing: "Time between levels is almost constant: humans are irregular, scripts are not.",
-  regular_sessions: "Sessions start at very regular intervals, like a scheduler.",
-  fast_first_milestone: "Reached the first reward very quickly.",
-  no_post_install_activity: "Installed but never played.",
-  shared_payout_account: "Cashes out to a payout account used by 3+ accounts: bonus farming.",
-  payout_shared_by_two: "Payout account shared by 2 users. Weak: families do this.",
-  instant_cashout_new_account: "New account cashed out minutes after getting a reward.",
-  cashout_velocity: "Many cashouts per day.",
-  account_takeover: "Cashout from a new device, a new country AND a new payout account at once.",
-  impossible_level_speed: "Hard rule: more levels per hour than a human can play. Blocked without scoring.",
-  emulator_on_datacenter: "Hard rule: emulator on a datacenter IP. Blocked without scoring.",
-  blacklist: "Hard rule: on the blacklist.",
-};
-const LAYER = {L1: "L1 attribution", L2: "L2 device / network", L3: "L3 behaviour", L4: "L4 payout / identity", ML: "L5 model"};
-const ACTION_TEXT = {
-  approve: "Looks fine: rewards and cashouts go through automatically.",
-  hold: "Suspicious: rewards are held for a while before payout.",
-  review: "Risky: a person reviews the account, and cashouts need KYC.",
-  block: "Fraud: account blocked, cashouts refused.",
+  ctit_too_short: "The install came seconds after the ad click. Nobody downloads a game that fast: a fake click was injected to steal the credit.",
+  click_flooding: "Lots of clicks from this phone and a very long wait until install: the ad source spams clicks to steal credit.",
+  click_volume_high: "Unusually many ad clicks from one phone.",
+  unsigned_postback: "The game server did not confirm this install, so it may be faked.",
+  datacenter_install_ip: "Installed from a server in a datacenter, not from a home or a phone network.",
+  emulator: "Not a real phone: an emulator running on a computer.",
+  rooted_device: "Rooted phone: easier to cheat. Weak signal on its own.",
+  datacenter_ip: "Plays from datacenter (server) IPs.",
+  vpn_ip: "Plays over a VPN. Weak signal: many honest people use one.",
+  accounts_per_device: "Several accounts on the same phone: typical of a device farm.",
+  accounts_per_ip: "Many accounts on one home connection.",
+  linked_ring: "Connected to a group of accounts through shared phones, IPs or payout accounts.",
+  level_speed_outlier: "Levels up much faster than almost every other player.",
+  robotic_timing: "The time between levels is almost always the same. Humans are irregular, scripts are not.",
+  regular_sessions: "Starts playing at very regular intervals, like a timer.",
+  fast_first_milestone: "Reached the first reward unusually fast.",
+  no_post_install_activity: "Installed but has not played yet. Weak signal: goes away once the player plays.",
+  shared_payout_account: "Cashes out to a payout account used by 3 or more accounts: one person farming the sign-up rewards.",
+  payout_shared_by_two: "Payout account shared by 2 accounts. Weak: families do this.",
+  instant_cashout_new_account: "A brand-new account cashed out minutes after getting a reward.",
+  cashout_velocity: "Many cashouts in one day.",
+  account_takeover: "Cashout from a new phone, in a new country, to a new payout account, all at once: someone else took over the account.",
+  impossible_level_speed: "More levels per hour than a human can play. Blocked immediately, no scoring needed.",
+  emulator_on_datacenter: "An emulator running on a server. Blocked immediately, no scoring needed.",
+  blacklist: "On the blacklist. Blocked immediately.",
 };
 
-function explain(reason) {
-  let layer = "", rest = reason;
-  const m = reason.match(/^(L\d|ML):(.*)$/);
-  if (m) { layer = m[1]; rest = m[2]; }
-  const name = rest.split(" ")[0];
-  let why = WHY[name] || "";
-  if (layer === "ML") why = rest.startsWith("anomaly") ? "Isolation Forest: this user looks unlike almost everyone else." : "The trained model (learned from reviewer and chargeback labels) thinks this user is fraud.";
-  if (!layer && !why) why = "Hard rule.";
-  return `<li><b>${esc(LAYER[layer] || (layer ? layer : "Hard rule"))}</b> · <code>${esc(rest)}</code><span class="why">${esc(why)}</span></li>`;
-}
-const badge = (a) => `<span class="badge ${esc(a === "paid (simulated)" ? "paid" : a)}">${esc(a)}</span>`;
-const truthTag = (t) => `<span class="truth ${t !== "honest" && t !== "unknown" ? "fraud" : ""}">${esc(t)}</span>`;
+// ------------------------------------------------------------- presets
+const INSTALL = [
+  {k: "honest", t: "Honest player", d: "Real person, real phone, home Wi-Fi.", e: "Expected: approve",
+   v: {device: "new", ip: "residential", ctit: 90, clicks: 0, signed: true, truth: "honest"}},
+  {k: "vpn", t: "Honest on a VPN", d: "Real person who uses a VPN for privacy.", e: "Expected: approve (VPN alone is weak)",
+   v: {device: "new", ip: "vpn", ctit: 140, clicks: 0, signed: true, truth: "honest"}},
+  {k: "inject", t: "Click injection", fraud: 1, d: "A fake ad click 3 seconds before the install steals the credit.", e: "Caught by L1",
+   v: {device: "new", ip: "mobile", ctit: 3, clicks: 0, signed: true, truth: "attribution_fraud"}},
+  {k: "flood", t: "Click flooding", fraud: 1, d: "The ad source spams 120 clicks; the install comes 36 h later.", e: "Caught by L1",
+   v: {device: "new", ip: "residential", ctit: 129600, clicks: 120, signed: true, truth: "attribution_fraud"}},
+  {k: "bot", t: "Bot install", fraud: 1, d: "Emulator on a server; the game server never confirmed the install.", e: "Hard rule → block",
+   v: {device: "emulator", ip: "datacenter", ctit: 25, clicks: 0, signed: false, truth: "bot_install"}},
+  {k: "farm", t: "Device farm account", fraud: 1, d: "Many accounts on one phone. Create this 3+ times: each new one uses the same phone.", e: "Caught by L2 from the 3rd account",
+   v: {device: "farm", ip: "vpn", ctit: 60, clicks: 0, signed: true, truth: "device_farm"}},
+  {k: "bonus", t: "Bonus farmer", fraud: 1, d: "Looks normal. Later cash out with “Shared payout account”, on 3+ players.", e: "Caught by L4 at cashout",
+   v: {device: "new", ip: "residential", ctit: 80, clicks: 0, signed: true, truth: "bonus_farmer"}},
+  {k: "script", t: "Scripted gameplay", fraud: 1, d: "Real phone, but a script plays. Then use “Bot” in step 2.", e: "Caught by L3 after playing",
+   v: {device: "new", ip: "residential", ctit: 70, clicks: 0, signed: true, truth: "scripted_gameplay"}},
+];
+const PLAY = [
+  {k: "casual", t: "Casual human", d: "12 levels over 3 sessions, irregular timing.", v: {levels: 12, mpl: 6, jitter: 1, sessions: 3, gap: 10}},
+  {k: "power", t: "Power player", d: "30 fast levels, still human timing.", v: {levels: 30, mpl: 2.5, jitter: 1, sessions: 4, gap: 6}},
+  {k: "bot", t: "Bot", fraud: 1, d: "25 levels with perfect, robot-like timing.", v: {levels: 25, mpl: 1.2, jitter: 0.02, sessions: 5, gap: 4}},
+  {k: "fast", t: "Impossible speed", fraud: 1, d: "50 levels in about 15 minutes.", v: {levels: 50, mpl: 0.3, jitter: 0.05, sessions: 1, gap: 0}},
+];
+const CASHOUT = [
+  {k: "normal", t: "Normal cashout", d: "Same phone and account, 3 h after playing.", v: {payout: "", country: "", newdev: false, after: 180}},
+  {k: "instant", t: "Instant cashout", fraud: 1, d: "1 minute after the reward. Suspicious on new accounts.", v: {payout: "", country: "", newdev: false, after: 1}},
+  {k: "shared", t: "Shared payout account", fraud: 1, d: "Pays to paypal:farm@x. Do it on 3+ players.", v: {payout: "paypal:farm@x", country: "", newdev: false, after: 30}},
+  {k: "takeover", t: "Account takeover", fraud: 1, d: "New phone + other country + new payout account.", v: {payout: "takeover", country: "other", newdev: true, after: 120}},
+];
+let pick = {install: "honest", play: "casual", cashout: "normal"};
+let playForm = {...PLAY[0].v};
+let cashForm = {...CASHOUT[0].v, amount: ""};
 
-function toast(msg, err) {
-  const t = $("toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : ""); t.style.display = "block";
-  clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = "none"), err ? 7000 : 4000);
-}
+const optionsHtml = (list, selected, group) => list.map((o) => `
+  <button type="button" class="opt ${o.fraud ? "fraud" : ""}" data-group="${group}" data-k="${o.k}" aria-pressed="${o.k === selected}">
+    <b>${esc(o.t)}</b><span>${esc(o.d)}</span>${o.e ? `<em>${esc(o.e)}</em>` : ""}</button>`).join("");
+
+// ------------------------------------------------------------- helpers
 async function api(path, body) {
   const opts = body ? {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)} : {};
   const r = await fetch(path, opts);
@@ -198,212 +307,298 @@ async function api(path, body) {
   if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail || j));
   return j;
 }
-async function busy(btn, fn) {
-  const buttons = document.querySelectorAll("button"); buttons.forEach((b) => (b.disabled = true));
-  try { return await fn(); } catch (e) { toast(e.message, true); } finally { buttons.forEach((b) => (b.disabled = false)); }
+// Run an action: only the clicked button shows it is working; errors go to the panel's inline notice.
+async function run(btn, noticeId, fn) {
+  if (btn) { if (btn.getAttribute("aria-busy") === "true") return; btn.setAttribute("aria-busy", "true"); }
+  try { await fn(); }
+  catch (e) { setNotice(noticeId, "error", `<b>Could not do that:</b> ${esc(e.message)}`); }
+  finally { if (btn && btn.isConnected) btn.removeAttribute("aria-busy"); }
+}
+function setNotice(id, kind, html) {
+  notes[id] = html ? {kind, html} : null;
+  const el = $(id);
+  if (!el) return;
+  el.className = "notice " + (html ? kind : "");
+  el.innerHTML = html ? `<div>${html}</div><button class="x" title="close" onclick="setNotice('${id}')">✕</button>` : "";
+}
+const restoreNotices = () => Object.entries(notes).forEach(([id, n]) => n && setNotice(id, n.kind, n.html));
+const badge = (a) => `<span class="badge ${esc(a === "paid (simulated)" ? "paid" : a)}">${esc(a === "approve" ? "paid" : a)}</span>`;
+const actionBadge = (a) => `<span class="badge ${esc(a)}">${esc(a)}</span>`;
+const whoTag = (t) => `<span class="who ${isFraud(t) ? "fraud" : ""}">${esc(t.replaceAll("_", " "))}</span>`;
+function explainReason(r) {
+  let tag = "hard", rest = r.replace(/^hard:/, "");
+  const m = r.match(/^(L\d|ML):(.*)$/);
+  if (m) { tag = m[1]; rest = m[2]; }
+  const name = rest.split(" ")[0];
+  let why = WHY[name] || "";
+  if (tag === "ML") why = rest.startsWith("anomaly") ? "Isolation Forest: this player looks unlike almost everyone else."
+    : "The trained AI model (learned from past reviewer decisions and chargebacks) says this looks like fraud. It sees combinations the single rules miss.";
+  const shadow = rest.includes("(shadow)") ? " (test rule: logged, does not count)" : "";
+  return `<li><span class="layer-tag">${esc(TAG[tag] || tag)}</span><div><code>${esc(rest)}</code>${esc(shadow)}<span class="why">${esc(why)}</span></div></li>`;
 }
 
-// ---------------------------------------------------------------- header
+// ------------------------------------------------------------- header
 async function loadState() {
   state = await api("/lab/state");
-  $("world").innerHTML = state.worlds.map((w) => `<option ${w === state.world ? "selected" : ""}>${esc(w)}</option>`).join("");
-  $("mode").innerHTML = state.modes.map((m) => `<option ${m === state.mode ? "selected" : ""}>${esc(m)}</option>`).join("");
-  const opts = state.segments.map((s) => `<option>${esc(s)}</option>`).join("");
-  $("i_truth").innerHTML = opts;
-  $("fTruth").innerHTML = `<option value="">any truth</option>` + opts + `<option>unknown</option>`;
+  $("world").innerHTML = state.worlds.map((w) => `<option value="${esc(w)}" ${w === state.world ? "selected" : ""}>${esc(w)}${w === "week2" ? " (fraudsters adapted)" : w === "week1" ? " (first week)" : ""}</option>`).join("");
+  const MODE = {auto: "best available (auto)", rules: "rules only", anomaly: "rules + anomaly detection", supervised: "rules + logistic regression", boosting: "rules + gradient boosting"};
+  $("mode").innerHTML = state.modes.map((m) => `<option value="${m}" ${m === state.mode ? "selected" : ""}>${esc(MODE[m] || m)}</option>`).join("");
+  const segs = state.segments.map((s) => `<option value="${s}">${esc(s.replaceAll("_", " "))}</option>`).join("");
+  $("i_truth").innerHTML = segs;
+  $("fTruth").innerHTML = `<option value="">Any real type</option>` + segs + `<option value="unknown">unknown</option>`;
 }
 async function loadSummary() {
-  const s = await api("/lab/summary");
-  $("modeInfo").textContent = `using: ${s.mode}`;
-  const a = s.actions;
-  $("stats").innerHTML = [
-    ["users", s.users], ["fraud caught", `${s.fraud_caught}/${s.fraud_total}`], ["honest w/ friction", s.honest_with_friction],
-    ["approve", a.approve || 0], ["hold", a.hold || 0], ["review", a.review || 0], ["block", a.block || 0],
-  ].map(([k, v]) => `<span class="stat">${k}<b>${v}</b></span>`).join("");
+  const s = await api("/lab/summary"), a = s.actions;
+  const kpi = (v, k, title) => `<div class="kpi" title="${esc(title || "")}"><div class="v">${v}</div><div class="k">${k}</div></div>`;
+  $("kpis").innerHTML = [
+    kpi(s.users, "players"),
+    kpi(`${s.fraud_caught} / ${s.fraud_total}`, "fraudsters caught", "fraudsters whose decision is not approve"),
+    kpi(s.honest_with_friction, "honest players bothered", "honest players put on hold, review or blocked"),
+    kpi(a.approve || 0, "approved"), kpi(a.hold || 0, "on hold"), kpi(a.review || 0, "in review"), kpi(a.block || 0, "blocked"),
+    kpi(esc(s.mode), "model in use"),
+  ].join("");
 }
-$("world").onchange = () => busy(null, async () => { await api("/lab/state", {world: $("world").value}); current = null; renderEmpty(); await refreshAll(); });
-$("mode").onchange = () => busy(null, async () => {
-  try { await api("/lab/state", {mode: $("mode").value}); }
-  finally { await refreshAll(); }
+$("world").onchange = () => run(null, "headNotice", async () => {
+  await api("/lab/state", {world: $("world").value});
+  current = null; detail = null; notes = {}; farmPhoneOf = null; renderDetail(); await refreshAll();
+});
+$("mode").onchange = () => run(null, "headNotice", async () => {
+  try { await api("/lab/state", {mode: $("mode").value}); setNotice("headNotice"); }
+  catch (e) { await loadState(); throw e; }
+  await refreshAll();
 });
 
-// ---------------------------------------------------------------- user list
+// ------------------------------------------------------------- players list
 async function loadUsers() {
   const p = new URLSearchParams({q: $("q").value, action: $("fAction").value, truth: $("fTruth").value});
   const users = await api("/lab/users?" + p);
   $("users").innerHTML = users.length ? users.map((u) => `
     <tr class="click ${u.user_id === current ? "sel" : ""}" data-u="${esc(u.user_id)}">
-      <td class="mono">${esc(u.user_id)}</td><td>${truthTag(u.truth)}</td><td>${badge(u.action)}</td>
-      <td class="num">${u.score.toFixed(0)}</td><td class="num">${money(u.earned)}</td>
-      <td class="truth">${esc((u.reasons[0] || "").replace(/^(L\d|ML):/, ""))}</td></tr>`).join("")
-    : `<tr><td colspan="6" class="empty">no users match</td></tr>`;
-  document.querySelectorAll("#users tr.click").forEach((tr) => (tr.onclick = () => busy(null, () => openUser(tr.dataset.u))));
+      <td class="mono">${esc(u.user_id)}</td><td>${whoTag(u.truth)}</td><td>${actionBadge(u.action)}</td>
+      <td class="num">${u.score.toFixed(0)}</td><td class="num">${(u.earned || 0).toFixed(2)}</td>
+      <td class="muted small">${esc((u.reasons[0] || "").replace(/^(L\d|ML|hard):/, "").split(" (")[0].replaceAll("_", " "))}</td></tr>`).join("")
+    : `<tr><td colspan="6" class="empty">No players match the filters.</td></tr>`;
 }
-let qTimer; $("q").oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(() => loadUsers().catch((e) => toast(e.message, true)), 250); };
-$("fAction").onchange = $("fTruth").onchange = () => loadUsers().catch((e) => toast(e.message, true));
-
-async function refreshAll() {
-  await Promise.all([loadSummary(), loadUsers(), current ? openUser(current) : null]);
-}
-
-// ---------------------------------------------------------------- install
-const INSTALL_PRESETS = {
-  "Honest player": {device: "new", ip: "residential", ctit: 90, clicks: 0, signed: true, truth: "honest"},
-  "Honest on VPN": {device: "new", ip: "vpn", ctit: 140, clicks: 0, signed: true, truth: "honest"},
-  "Click injection": {device: "new", ip: "mobile", ctit: 3, clicks: 0, signed: true, truth: "attribution_fraud"},
-  "Click flooding": {device: "new", ip: "residential", ctit: 36 * 3600, clicks: 120, signed: true, truth: "attribution_fraud"},
-  "Bot install": {device: "emulator", ip: "datacenter", ctit: 25, clicks: 0, signed: false, truth: "bot_install"},
-  "Device farm account": {device: "reuse", ip: "vpn", ctit: 60, clicks: 0, signed: true, truth: "device_farm", hint: "Fills in the current user's phone. Create 3+ accounts on the same phone to trigger it."},
-  "Bonus farmer": {device: "new", ip: "residential", ctit: 80, clicks: 0, signed: true, truth: "bonus_farmer", hint: "Then play to a milestone and cash out to a shared payout account such as paypal:farm@x (3+ accounts)."},
-  "Scripted gameplay": {device: "new", ip: "residential", ctit: 70, clicks: 0, signed: true, truth: "scripted_gameplay", hint: "Then use the Bot play preset."},
+$("users").onclick = (ev) => {
+  const tr = ev.target.closest("tr.click");
+  if (tr) run(null, "headNotice", () => openUser(tr.dataset.u, true));
 };
-$("installPresets").innerHTML = Object.keys(INSTALL_PRESETS).map((k) => `<button class="ghost small" data-p="${esc(k)}">${esc(k)}</button>`).join("");
-document.querySelectorAll("#installPresets button").forEach((b) => (b.onclick = () => {
-  const p = INSTALL_PRESETS[b.dataset.p];
-  $("i_device").value = p.device; $("i_ip").value = p.ip; $("i_ctit").value = p.ctit; $("i_clicks").value = p.clicks;
-  $("i_signed").checked = p.signed; $("i_truth").value = p.truth; $("i_rooted").checked = false;
-  if (p.device === "reuse" && current && !$("i_reuse").value) $("i_reuse").value = current;
-  if (p.hint) toast(p.hint);
-}));
-$("btnInstall").onclick = () => busy($("btnInstall"), async () => {
-  const device = $("i_device").value === "reuse" ? "reuse:" + $("i_reuse").value.trim() : $("i_device").value;
+let qTimer;
+$("q").oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(() => run(null, "headNotice", loadUsers), 250); };
+$("fAction").onchange = $("fTruth").onchange = () => run(null, "headNotice", loadUsers);
+const refreshAll = () => Promise.all([loadSummary(), loadUsers(), current ? openUser(current) : null]);
+
+// ------------------------------------------------------------- step 1: install
+function applyInstallPreset(k) {
+  pick.install = k;
+  const v = INSTALL.find((o) => o.k === k).v;
+  $("i_device").value = v.device === "farm" ? (farmPhoneOf ? "reuse" : "new") : v.device;
+  $("i_reuse").value = v.device === "farm" && farmPhoneOf ? farmPhoneOf : "";
+  $("i_ip").value = v.ip; $("i_ctit").value = v.ctit; $("i_clicks").value = v.clicks;
+  $("i_signed").checked = v.signed; $("i_rooted").checked = false; $("i_truth").value = v.truth;
+  $("installOptions").innerHTML = optionsHtml(INSTALL, k, "install");
+  $("installHint").textContent = v.device === "farm"
+    ? (farmPhoneOf ? `Will use the same phone as ${farmPhoneOf}.` : "First farm account: gets a new phone that the next ones will share.") : "";
+}
+$("installOptions").onclick = (ev) => { const b = ev.target.closest(".opt"); if (b) applyInstallPreset(b.dataset.k); };
+$("btnInstall").onclick = (ev) => run(ev.currentTarget, "installNotice", async () => {
+  const dev = $("i_device").value;
+  if (dev === "reuse" && !$("i_reuse").value.trim()) throw new Error("Enter the id of the player whose phone should be reused.");
   const d = await api("/lab/install", {
-    country: $("i_country").value.toUpperCase(), device, ip_kind: $("i_ip").value, shared_ip_of: $("i_sameip").value.trim() || null,
-    ctit_seconds: +$("i_ctit").value, extra_clicks: +$("i_clicks").value, signed_postback: $("i_signed").checked,
-    rooted: $("i_rooted").checked, truth: $("i_truth").value,
+    country: ($("i_country").value || "US").toUpperCase(), device: dev === "reuse" ? "reuse:" + $("i_reuse").value.trim() : dev,
+    ip_kind: $("i_ip").value, ctit_seconds: +$("i_ctit").value, extra_clicks: +$("i_clicks").value,
+    signed_postback: $("i_signed").checked, rooted: $("i_rooted").checked, truth: $("i_truth").value,
   });
-  current = d.user_id; renderDetail(d);
-  toast(`Created ${d.user_id}: ${d.decision.action}`);
+  if (pick.install === "farm" && !farmPhoneOf) farmPhoneOf = d.user_id;
+  if (pick.install === "farm") applyInstallPreset("farm");
+  setNotice("installNotice", d.decision.action,
+    `Created <b class="mono">${esc(d.user_id)}</b>. Decision at install: ${actionBadge(d.decision.action)}. The player is open on the right: next, let it play (step 2).`);
+  current = d.user_id; detail = d; notes.playNotice = notes.cashNotice = notes.reviewNotice = null;
+  renderDetail(true);
   await Promise.all([loadSummary(), loadUsers()]);
 });
 
-// ---------------------------------------------------------------- detail
-function renderEmpty() { $("detail").innerHTML = `<div class="panel"><div class="empty">Create an install or pick a user from the list.</div></div>`; }
-async function openUser(uid) { current = uid; renderDetail(await api("/lab/users/" + encodeURIComponent(uid))); loadUsers(); }
-
-const PLAY_PRESETS = {
-  "Casual human": {levels: 12, mpl: 6, jitter: 1, sessions: 3, gap: 10},
-  "Power player": {levels: 30, mpl: 2.5, jitter: 1, sessions: 4, gap: 6},
-  "Bot (perfect timing)": {levels: 25, mpl: 1.2, jitter: 0.02, sessions: 5, gap: 4},
-  "Impossible speed": {levels: 50, mpl: 0.3, jitter: 0.05, sessions: 1, gap: 0},
-};
-
-function renderDetail(d) {
-  const dec = d.decision, b = d.balance, inst = d.install || {};
-  const layers = Object.entries(dec.layer_scores).map(([k, v]) =>
-    `<span>${esc(LAYER[k.toUpperCase()])}</span><span class="bar"><i style="width:${(v * 100).toFixed(0)}%"></i></span><span class="num">${(v * 100).toFixed(0)}</span>`).join("");
-  const pending = b.cashouts.filter((c) => c.status === "hold" || c.status === "review");
-  $("detail").innerHTML = `
-  <div class="panel">
-    <h2><span class="mono">${esc(d.user_id)}</span> <span>${truthTag(d.truth)} <span class="truth">really is</span></span></h2>
-    <div class="verdict ${esc(dec.action)}">
-      <div class="big">${esc(dec.action)}</div>
-      <div><div class="score">risk score <b>${dec.score.toFixed(1)}</b> / 100 · attribution <b>${esc(dec.attribution)}</b> · model: ${esc(dec.mode)}</div>
-      <div class="score">${esc(ACTION_TEXT[dec.action])}</div></div>
-    </div>
-    <div class="bars">${layers}</div>
-    <h3>Why (${dec.reasons.length} signal${dec.reasons.length === 1 ? "" : "s"})</h3>
-    ${dec.reasons.length ? `<ul class="reasons">${dec.reasons.map(explain).join("")}</ul>` : `<p class="hint">No signal fired.</p>`}
-    <h3>Reviewer verdict</h3>
-    <p class="hint">Saved as a label. The next <code>make feedback</code> trains the models with it.</p>
-    <div class="row"><button class="ghost small" id="lblFraud">Confirm fraud</button><button class="ghost small" id="lblOk">Mark legit</button>
-      ${d.labels.length ? `<span class="truth">labels: ${d.labels.map((l) => (l.label ? "fraud" : "legit") + " (" + esc(l.source) + ")").join(", ")}</span>` : ""}</div>
-  </div>
-
-  <div class="panel">
-    <h2>2 · Play <span class="hint" style="margin:0">level ${d.level} · ${d.sessions} sessions · clock ${esc(d.clock)}</span></h2>
-    <p class="hint">Sends session and level-up events. Reward milestones: ${state.milestones.map((m) => `level ${m.level} → ${money(m.reward)}`).join(", ")}.</p>
-    <div class="presets" id="playPresets">${Object.keys(PLAY_PRESETS).map((k) => `<button class="ghost small" data-p="${esc(k)}">${esc(k)}</button>`).join("")}</div>
-    <div class="grid">
-      <label>Levels <input id="p_levels" type="number" value="12" min="1" max="200"></label>
-      <label>Minutes per level <input id="p_mpl" type="number" value="6" step="0.1"></label>
-      <label>Timing randomness (0 robot · 1 human) <input id="p_jitter" type="number" value="1" step="0.05" min="0" max="1"></label>
-      <label>Sessions <input id="p_sessions" type="number" value="3" min="1" max="20"></label>
-      <label>Hours between sessions <input id="p_gap" type="number" value="10" step="0.5"></label>
-    </div>
-    <button id="btnPlay">Send gameplay events</button>
-  </div>
-
-  <div class="panel">
-    <h2>3 · Balance &amp; cashout</h2>
-    <div class="money">
-      <div>earned<b>${money(b.earned)}</b></div><div>available<b>${money(b.available)}</b></div>
-      <div>pending<b>${money(b.pending)}</b></div><div>paid out<b>${money(b.paid_out)}</b></div><div>refused<b>${money(b.refused)}</b></div>
-    </div>
-    <div class="presets">
-      <button class="ghost small" id="coNormal">Normal cashout</button>
-      <button class="ghost small" id="coInstant">Instant (1 min after reward)</button>
-      <button class="ghost small" id="coShared">Shared payout account</button>
-      <button class="ghost small" id="coTakeover">Account takeover</button>
-    </div>
-    <div class="grid">
-      <label>Amount (empty = all) <input id="c_amount" type="number" step="0.01" placeholder="${money(b.available)}"></label>
-      <label>Payout account <input id="c_payout" placeholder="usual account"></label>
-      <label>Country <input id="c_country" placeholder="${esc(d.country)}" maxlength="2"></label>
-      <label>Minutes after last activity <input id="c_after" type="number" value="60"></label>
-      <label class="check"><input id="c_newdev" type="checkbox"> from a new device</label>
-    </div>
-    <button id="btnCashout">Request cashout</button>
-    ${b.cashouts.length ? `<h3>Cashouts</h3><table><thead><tr><th>When</th><th class="num">Amount</th><th>Status</th><th>Device / country</th><th></th></tr></thead><tbody>
-      ${b.cashouts.map((c) => `<tr><td class="mono">${esc(c.ts)}</td><td class="num">${money(c.amount)}</td><td>${badge(c.status)}</td>
-      <td class="mono">${esc(c.device_id.slice(0, 10))} · ${esc(c.country)}</td>
-      <td>${c.status === "hold" || c.status === "review" ? `<button class="small" data-pay="${esc(c.cashout_id)}">pay</button> <button class="small ghost" data-refuse="${esc(c.cashout_id)}">refuse</button>` : ""}</td></tr>`).join("")}
-      </tbody></table>` : `<p class="hint">No cashouts yet.</p>`}
-    ${pending.length ? `<p class="hint">Pay / refuse = the reviewer's decision on a held cashout. It is also saved as a label.</p>` : ""}
-  </div>
-
-  <div class="panel">
-    <h2>Activity</h2>
-    <h3>Install</h3>
-    <p class="mono">${esc(inst.install_ts)} · device ${esc((inst.device_id || "").slice(0, 12))} (${esc(inst.model)}${inst.is_emulator ? ", emulator" : ""}${inst.is_rooted ? ", rooted" : ""})
-      · IP ${esc(inst.ip)} (${esc(inst.ip_kind)}) · click→install ${inst.click_ts ? Math.round((new Date(inst.install_ts) - new Date(inst.click_ts)) / 1000) + "s" : "?"} · postback ${inst.signature ? "signed" : "unsigned"}
-      · ${d.accounts_on_same_devices} account(s) on this user's devices</p>
-    <h3>Devices / IPs seen</h3>
-    <table><thead><tr><th>Device</th><th>IP</th><th>Type</th><th>Country</th><th class="num">Times</th><th>Last seen</th></tr></thead><tbody>
-      ${d.sightings.map((s) => `<tr><td class="mono">${esc(s.device_id.slice(0, 12))}</td><td class="mono">${esc(s.ip)}</td><td>${esc(s.ip_kind)}</td><td>${esc(s.country)}</td><td class="num">${s.times}</td><td class="mono">${esc(s.last_seen)}</td></tr>`).join("")}
-    </tbody></table>
-    <details><summary>Last ${d.events.length} events</summary>
-      <table><tbody>${d.events.map((e) => `<tr><td class="mono">${esc(e.ts)}</td><td>${esc(e.type)}</td><td class="num">${e.type === "milestone" ? "+" + money(e.value) : e.type === "level_up" ? "level " + e.value : ""}</td></tr>`).join("")}</tbody></table>
-    </details>
-  </div>`;
-
-  document.querySelectorAll("#playPresets button").forEach((btn) => (btn.onclick = () => {
-    const p = PLAY_PRESETS[btn.dataset.p];
-    $("p_levels").value = p.levels; $("p_mpl").value = p.mpl; $("p_jitter").value = p.jitter; $("p_sessions").value = p.sessions; $("p_gap").value = p.gap;
-  }));
-  $("btnPlay").onclick = () => busy($("btnPlay"), async () => {
-    const r = await api("/lab/play", {user_id: d.user_id, levels: +$("p_levels").value, minutes_per_level: +$("p_mpl").value,
-      jitter: +$("p_jitter").value, sessions: +$("p_sessions").value, hours_between_sessions: +$("p_gap").value});
-    renderDetail(r);
-    const ms = r.play_result.milestones_reached;
-    toast(`Now level ${r.play_result.new_level}` + (ms.length ? ` · rewards: ${ms.map((m) => "+" + money(m.reward)).join(", ")}` : " · no new milestone") + ` → ${r.decision.action}`);
-    await Promise.all([loadSummary(), loadUsers()]);
-  });
-  const setCo = (payout, country, newdev, after) => { $("c_payout").value = payout; $("c_country").value = country; $("c_newdev").checked = newdev; $("c_after").value = after; };
-  $("coNormal").onclick = () => setCo("", "", false, 180);
-  $("coInstant").onclick = () => setCo("", "", false, 1);
-  $("coShared").onclick = () => { setCo("paypal:farm@x", "", false, 30); toast("Use the same payout account on 3+ accounts to trigger shared_payout_account."); };
-  $("coTakeover").onclick = () => { setCo("iban:attacker-" + Math.floor(Math.random() * 1e4), d.country === "BR" ? "VN" : "BR", true, 120); toast("New device + new country + new payout account. Needs activity older than 24 h on the old device."); };
-  $("btnCashout").onclick = () => busy($("btnCashout"), async () => {
-    const amount = $("c_amount").value ? +$("c_amount").value : null;
-    const r = await api("/lab/cashout", {user_id: d.user_id, amount, payout_account: $("c_payout").value.trim(),
-      country: $("c_country").value.trim().toUpperCase() || null, new_device: $("c_newdev").checked, minutes_after_last_activity: +$("c_after").value});
-    renderDetail(r);
-    const c = r.cashout_result;
-    toast(`Cashout ${money(c.amount)} → ${c.action}${c.kyc_required ? " (KYC required)" : ""}`);
-    await Promise.all([loadSummary(), loadUsers()]);
-  });
-  const review = (fraud, cashout_id) => busy(null, async () => {
-    renderDetail(await api("/lab/review", {user_id: d.user_id, fraud, cashout_id}));
-    toast(fraud ? "Saved: fraud" : "Saved: legit");
-  });
-  $("lblFraud").onclick = () => review(true, null);
-  $("lblOk").onclick = () => review(false, null);
-  document.querySelectorAll("[data-pay]").forEach((x) => (x.onclick = () => review(false, x.dataset.pay)));
-  document.querySelectorAll("[data-refuse]").forEach((x) => (x.onclick = () => review(true, x.dataset.refuse)));
+// ------------------------------------------------------------- player detail
+async function openUser(uid, fresh) {
+  if (fresh && uid !== current) notes.playNotice = notes.cashNotice = notes.reviewNotice = null;
+  current = uid;
+  detail = await api("/lab/users/" + encodeURIComponent(uid));
+  renderDetail(fresh);
+  loadUsers();
 }
 
-loadState().then(refreshAll).catch((e) => toast(e.message, true));
+function renderDetail(scrollTo) {
+  const box = $("detail");
+  if (!detail) {
+    box.innerHTML = `<div class="card"><div class="empty"><b>No player selected</b>Create a player in step 1, or click a row in the player list.
+      <div class="howto" style="text-align:left;max-width:420px;margin:16px auto 0">How to use the lab:<ol>
+      <li>Create a player: honest, or one of the fraud patterns.</li>
+      <li>Let it play: this sends gameplay events and earns rewards at levels 10, 25 and 50.</li>
+      <li>Cash out the balance, with a normal or a suspicious pattern.</li>
+      <li>Read the decision: which layer fired and why.</li></ol></div></div></div>`;
+    return;
+  }
+  const y = window.scrollY;
+  const d = detail, dec = d.decision, b = d.balance, inst = d.install || {};
+  const [title, text] = ACTION[dec.action];
+  const ms = state.milestones.map((m) => `level ${m.level} → ${money(m.reward)}`).join(" · ");
+  const nextMs = state.milestones.find((m) => m.level > d.level);
+  const pending = b.cashouts.some((c) => c.status === "hold" || c.status === "review");
+  box.innerHTML = `
+  <div class="card">
+    <h2><span class="mono">${esc(d.user_id)}</span></h2>
+    <p class="lead">Really is: ${whoTag(d.truth)} <span class="small">(lab only: the check never sees this)</span> · country ${esc(d.country)} · created ${esc(d.created_at)}</p>
+    <div class="verdict ${esc(dec.action)}">
+      <div class="big">${esc(title)}</div>
+      <div>${esc(text)}</div>
+      <div class="small">Risk score <b>${dec.score.toFixed(1)}</b> / 100 · ad credit ${dec.attribution === "accepted" ? "accepted (the ad source gets paid)" : "<b>rejected</b> (the ad source is not paid)"}</div>
+    </div>
+    <div class="gauge"><i style="left:${Math.min(100, Math.max(0, dec.score))}%"></i></div>
+    <div class="gauge-labels"><span>0 · safe</span><span>approve → hold → review → block</span><span>100 · fraud</span></div>
+    <p class="muted small" style="margin:4px 0 0">Model: ${esc(dec.mode)}. The exact cut-offs depend on the model, so the colors are a guide.</p>
+
+    <h3>Score per layer</h3>
+    <div class="layers">${Object.entries(dec.layer_scores).map(([k, v]) => `
+      <div class="layer"><div>${esc(LAYERS[k][0])}<small>${esc(LAYERS[k][1])}</small></div>
+      <div class="bar"><i style="width:${(v * 100).toFixed(0)}%"></i></div><div class="num">${(v * 100).toFixed(0)}</div></div>`).join("")}
+    </div>
+
+    <h3>Why: ${dec.reasons.length ? `${dec.reasons.length} signal${dec.reasons.length === 1 ? "" : "s"} fired` : "nothing suspicious found"}</h3>
+    ${dec.reasons.length ? `<ul class="reasons">${dec.reasons.map(explainReason).join("")}</ul>`
+      : `<p class="muted small">No check fired for this player.</p>`}
+
+    <h3>Your verdict as a reviewer</h3>
+    <p class="muted small" style="margin:0 0 8px">Saved as a training label. It does not change the score now: the AI model learns from it the next time you run <code>make feedback</code>.</p>
+    <div class="actions"><button class="secondary" id="lblFraud">It is fraud</button><button class="secondary" id="lblOk">It is legit</button>
+      <span class="muted small">${d.labels.length ? "Saved labels: " + d.labels.map((l) => (l.label ? "fraud" : "legit")).join(", ") : "No label yet."}</span></div>
+    <div class="notice" id="reviewNotice"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">2</span> Play the game</h2>
+    <p class="lead">Now at <b>level ${d.level}</b> after ${d.sessions} session${d.sessions === 1 ? "" : "s"}. Rewards: ${ms}.
+      ${nextMs ? `Next reward at level ${nextMs.level}.` : "All rewards reached."}</p>
+    <div class="options" id="playOptions">${optionsHtml(PLAY, pick.play, "play")}</div>
+    <details class="custom"><summary>Customize the gameplay</summary>
+      <div class="form">
+        <label>Levels to play <input data-f="levels" type="number" min="1" max="200" value="${playForm.levels}"></label>
+        <label>Minutes per level <input data-f="mpl" type="number" step="0.1" value="${playForm.mpl}"></label>
+        <label>Randomness (0 robot … 1 human) <input data-f="jitter" type="number" step="0.05" min="0" max="1" value="${playForm.jitter}"></label>
+        <label>Sessions <input data-f="sessions" type="number" min="1" max="20" value="${playForm.sessions}"></label>
+        <label>Hours between sessions <input data-f="gap" type="number" step="0.5" value="${playForm.gap}"></label>
+      </div></details>
+    <div class="actions" style="margin-top:12px"><button class="primary" id="btnPlay">Play</button></div>
+    <div class="notice" id="playNotice"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">3</span> Cash out</h2>
+    <div class="money">
+      <div class="main">available now<b>${money(b.available)}</b></div><div>earned in total<b>${money(b.earned)}</b></div>
+      <div>waiting (hold / review)<b>${money(b.pending)}</b></div><div>paid out<b>${money(b.paid_out)}</b></div><div>refused<b>${money(b.refused)}</b></div>
+    </div>
+    <p class="lead" style="margin-top:8px">${b.available > 0 ? "Pick how the cashout should look. It is scored right away: the cashout itself is evidence." : "Nothing to cash out right now: play until the next reward level."}</p>
+    <div class="options" id="cashOptions">${optionsHtml(CASHOUT, pick.cashout, "cashout")}</div>
+    <details class="custom"><summary>Customize the cashout</summary>
+      <div class="form">
+        <label>Amount (empty = all) <input data-c="amount" type="number" step="0.01" placeholder="${b.available.toFixed(2)}" value="${esc(cashForm.amount)}"></label>
+        <label>Payout account (empty = usual) <input data-c="payout" value="${esc(cashForm.payout === "takeover" ? "" : cashForm.payout)}" placeholder="${cashForm.payout === "takeover" ? "a new attacker account" : "usual account"}"></label>
+        <label>Country (empty = usual) <input data-c="country" maxlength="2" value="${esc(cashForm.country === "other" ? "" : cashForm.country)}" placeholder="${cashForm.country === "other" ? "another country" : esc(d.country)}"></label>
+        <label>Minutes after last activity <input data-c="after" type="number" value="${cashForm.after}"></label>
+        <label class="check"><input data-c="newdev" type="checkbox" ${cashForm.newdev ? "checked" : ""}> from a new phone</label>
+      </div></details>
+    <div class="actions" style="margin-top:12px"><button class="primary" id="btnCashout" ${b.available > 0 ? "" : "disabled"}>Request cashout</button></div>
+    <div class="notice" id="cashNotice"></div>
+    ${b.cashouts.length ? `<h3>Cashout history</h3><table><thead><tr><th>When (simulated time)</th><th class="num">Amount</th><th>Result</th><th>Phone · country</th><th></th></tr></thead><tbody>
+      ${b.cashouts.map((c) => `<tr><td class="mono">${esc(c.ts)}</td><td class="num">${money(c.amount)}</td><td>${badge(c.status)}</td>
+      <td class="mono">${esc(c.device_id.slice(0, 10))} · ${esc(c.country)}</td>
+      <td class="num">${c.status === "hold" || c.status === "review" ? `<button class="secondary" data-pay="${esc(c.cashout_id)}">Pay</button> <button class="secondary" data-refuse="${esc(c.cashout_id)}">Refuse</button>` : ""}</td></tr>`).join("")}
+      </tbody></table>${pending ? `<p class="muted small">You are the reviewer: Pay or Refuse settles a waiting cashout and saves a training label.</p>` : ""}` : ""}
+  </div>
+
+  <div class="card">
+    <h2>What the check sees</h2>
+    <div class="facts">
+      <div><span>Installed</span>${esc(inst.install_ts)}</div>
+      <div><span>Phone</span>${esc(inst.model)}${inst.is_emulator ? " (emulator)" : ""}${inst.is_rooted ? " (rooted)" : ""}</div>
+      <div><span>Connection at install</span>${esc(inst.ip_kind)} · <span class="mono" style="display:inline">${esc(inst.ip)}</span></div>
+      <div><span>Ad click → install</span>${inst.click_ts ? Math.round((new Date(inst.install_ts) - new Date(inst.click_ts)) / 1000) + " s" : "?"}</div>
+      <div><span>Confirmed by game server</span>${inst.signature ? "yes" : "no"}</div>
+      <div><span>Accounts on this player's phones</span>${d.accounts_on_same_devices}</div>
+    </div>
+    <details class="more"><summary>Phones and connections seen (${d.sightings.length})</summary>
+      <table><thead><tr><th>Phone</th><th>IP</th><th>Type</th><th>Country</th><th class="num">Times</th></tr></thead><tbody>
+      ${d.sightings.map((s) => `<tr><td class="mono">${esc(s.device_id.slice(0, 12))}</td><td class="mono">${esc(s.ip)}</td><td>${esc(s.ip_kind)}</td><td>${esc(s.country)}</td><td class="num">${s.times}</td></tr>`).join("")}
+      </tbody></table></details>
+    <details class="more"><summary>Last ${d.events.length} gameplay events</summary>
+      <table><tbody>${d.events.map((e) => `<tr><td class="mono">${esc(e.ts)}</td><td>${esc(e.type.replace("_", " "))}</td><td class="num">${e.type === "milestone" ? "+" + money(e.value) : e.type === "level_up" ? "level " + e.value : ""}</td></tr>`).join("")}</tbody></table>
+    </details>
+  </div>`;
+  restoreNotices();
+  if (scrollTo && window.innerWidth <= 1050) box.scrollIntoView({behavior: "smooth"});
+  else window.scrollTo(0, y);
+  bindDetail();
+}
+
+function bindDetail() {
+  const d = detail;
+  $("playOptions").onclick = (ev) => {
+    const o = ev.target.closest(".opt"); if (!o) return;
+    pick.play = o.dataset.k; playForm = {...PLAY.find((p) => p.k === o.dataset.k).v}; renderDetail();
+  };
+  $("cashOptions").onclick = (ev) => {
+    const o = ev.target.closest(".opt"); if (!o) return;
+    pick.cashout = o.dataset.k; cashForm = {...CASHOUT.find((p) => p.k === o.dataset.k).v, amount: cashForm.amount}; renderDetail();
+  };
+  document.querySelectorAll("[data-f]").forEach((el) => (el.oninput = () => { playForm[el.dataset.f] = +el.value; }));
+  document.querySelectorAll("[data-c]").forEach((el) => (el.oninput = () => {
+    cashForm[el.dataset.c] = el.type === "checkbox" ? el.checked : el.value;
+  }));
+
+  $("btnPlay").onclick = (ev) => run(ev.currentTarget, "playNotice", async () => {
+    const before = d.decision.action;
+    const r = await api("/lab/play", {user_id: d.user_id, levels: playForm.levels, minutes_per_level: playForm.mpl,
+      jitter: playForm.jitter, sessions: playForm.sessions, hours_between_sessions: playForm.gap});
+    const got = r.play_result.milestones_reached;
+    setNotice("playNotice", r.decision.action,
+      `Played ${r.play_result.levels_played} levels, now level <b>${r.play_result.new_level}</b>. ` +
+      (got.length ? `Earned ${got.map((m) => money(m.reward)).join(" + ")}. ` : "No new reward. ") +
+      `Decision: ${actionBadge(r.decision.action)}${before !== r.decision.action ? ` (was ${esc(before)})` : ""}.`);
+    detail = r; renderDetail();
+    await Promise.all([loadSummary(), loadUsers()]);
+  });
+
+  $("btnCashout").onclick = (ev) => run(ev.currentTarget, "cashNotice", async () => {
+    const f = cashForm;
+    const payout = f.payout === "takeover" ? "iban:attacker-" + Math.floor(Math.random() * 1e6) : f.payout;
+    const country = f.country === "other" ? (d.country === "BR" ? "VN" : "BR") : (f.country || "").toUpperCase();
+    const r = await api("/lab/cashout", {user_id: d.user_id, amount: f.amount ? +f.amount : null, payout_account: payout,
+      country: country || null, new_device: !!f.newdev, minutes_after_last_activity: +f.after});
+    const c = r.cashout_result;
+    const what = {approve: "Paid.", hold: "Held: the money waits before it is paid.", review: "Sent to manual review. The player must pass an identity check (KYC).",
+      block: "Refused, and the account is blocked."}[c.action];
+    setNotice("cashNotice", c.action, `Cashout of <b>${money(c.amount)}</b> → ${actionBadge(c.action)} ${esc(what)}`);
+    detail = r; renderDetail();
+    await Promise.all([loadSummary(), loadUsers()]);
+  });
+
+  const review = (btn, fraud, cashout_id, where) => run(btn, where, async () => {
+    const r = await api("/lab/review", {user_id: d.user_id, fraud, cashout_id});
+    setNotice(where, fraud ? "block" : "ok", cashout_id
+      ? (fraud ? "Cashout refused, and saved the label “fraud”." : "Cashout paid, and saved the label “legit”.")
+      : `Saved the label “${fraud ? "fraud" : "legit"}”. The model uses it after the next <code>make feedback</code>.`);
+    detail = r; renderDetail();
+  });
+  $("lblFraud").onclick = (ev) => review(ev.currentTarget, true, null, "reviewNotice");
+  $("lblOk").onclick = (ev) => review(ev.currentTarget, false, null, "reviewNotice");
+  document.querySelectorAll("[data-pay]").forEach((x) => (x.onclick = () => review(x, false, x.dataset.pay, "cashNotice")));
+  document.querySelectorAll("[data-refuse]").forEach((x) => (x.onclick = () => review(x, true, x.dataset.refuse, "cashNotice")));
+}
+
+// ------------------------------------------------------------- start
+applyInstallPreset("honest");
+renderDetail();
+loadState().then(refreshAll).catch((e) => setNotice("headNotice", "error", `<b>Could not load:</b> ${esc(e.message)}`));
 </script>
 </body>
 </html>
