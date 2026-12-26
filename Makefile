@@ -5,7 +5,7 @@ WORLD   ?= week1
 RUN     ?= manual
 MODE    ?= auto
 
-.PHONY: help up down clean logs psql demo simulate check feedback report test open \
+.PHONY: help up down clean logs psql demo simulate check feedback report test open ui \
         local-setup local-demo local-test
 
 help:            ## show this help
@@ -47,6 +47,9 @@ test: up         ## run the test suite inside the container
 
 open:            ## open the report in the browser (macOS)
 	open reports/report.html
+
+ui:              ## open the web UI (create users, play, cash out, see why they are flagged)
+	open http://localhost:$${API_PORT:-9000}/ui
 
 # ---------------------------------------------------------------- without Docker for the app
 local-setup:     ## create .venv with pinned dependencies (Postgres still from docker compose)

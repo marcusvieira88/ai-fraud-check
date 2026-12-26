@@ -9,41 +9,48 @@ how the same checks are called at the moments that matter in production:
     GET  /users/{id}/score  current decision + reasons
     POST /labels            confirmed outcome from a reviewer / chargeback (feeds the model)
 
-Lab simplification: every call reloads the world and rescores it (about 1-2 s for
-1000 users). Production systems keep per-user features up to date in a feature store
+A small web UI to click through all of this lives at /ui (endpoints under /lab).
+
+Lab simplification: after every write the whole world is reloaded and rescored (about
+1-2 s for 1000 users; the result is cached until the next write). Production systems keep per-user features up to date in a feature store
 and score a single user in a few milliseconds.
 """
 from __future__ import annotations
 
 import os
 from datetime import UTC, datetime
+from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
+from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
-from fraudcheck.common import hash_id, load_rules
-from fraudcheck.decision.engine import decide
-from fraudcheck.storage.db import Store, load_dataset
+from fraudcheck.api import lab
+from fraudcheck.common import hash_id
+from fraudcheck.storage.db import Store
 
-WORLD = os.environ.get("FRAUD_WORLD", "week1")
+lab.STATE = lab.State(os.environ.get("FRAUD_WORLD", "week1"))
 app = FastAPI(title="fraud-check", version="1.0", description=__doc__)
+app.include_router(lab.router)
+UI_FILE = Path(__file__).with_name("ui.html")
 
 
 def store() -> Store:
-    s = Store(WORLD)
-    if not s.exists():
-        raise HTTPException(503, f"world {WORLD!r} not found: run `make simulate` first")
-    return s
+    return lab.STATE.store()
 
 
 def score_user(user_id: str) -> dict:
-    s = store()
-    result = decide(load_dataset(s), load_rules())
-    if user_id not in result.decisions.index:
-        raise HTTPException(404, f"unknown user {user_id}")
-    d = result.decisions.loc[user_id]
-    return {"user_id": user_id, "mode": result.mode, "score": d.score, "action": d.action,
-            "attribution": d.attribution, "layer_scores": d.layer_scores, "reasons": d.reasons}
+    return {"user_id": user_id, **lab.decision_of(user_id)}
+
+
+@app.get("/", include_in_schema=False)
+def root() -> RedirectResponse:
+    return RedirectResponse("/ui")
+
+
+@app.get("/ui", include_in_schema=False)
+def ui() -> FileResponse:
+    return FileResponse(UI_FILE)
 
 
 class Device(BaseModel):
@@ -91,7 +98,7 @@ class Label(BaseModel):
 
 @app.get("/health")
 def health() -> dict:
-    return {"ok": True, "world": WORLD}
+    return {"ok": True, "world": lab.STATE.world, "mode": lab.STATE.mode}
 
 
 @app.post("/installs")
@@ -107,12 +114,14 @@ def post_install(i: Install) -> dict:
               sig=i.signature)
     s.execute("INSERT INTO sightings VALUES (:u, :d, :ip, :c, :t)",
               u=i.user_id, d=d.device_id, ip=i.ip, c=i.country, t=i.install_ts)
+    lab.STATE.changed()
     return score_user(i.user_id)
 
 
 @app.post("/events")
 def post_event(e: Event) -> dict:
     store().execute("INSERT INTO events VALUES (:u, :t, :ty, :v)", u=e.user_id, t=e.ts, ty=e.type, v=e.value)
+    lab.STATE.changed()
     return {"stored": True}
 
 
@@ -125,6 +134,7 @@ def post_cashout(c: Cashout) -> dict:
               c=c.country, t=ts)
     s.execute("INSERT INTO cashouts VALUES (:id, :u, :t, :a, :p, :d, :ip, :c)", id=cid, u=c.user_id, t=ts,
               a=c.amount, p=hash_id(c.payout_account), d=c.device_id, ip=c.ip, c=c.country)
+    lab.STATE.changed()
     decision = score_user(c.user_id)
     decision["cashout_id"] = cid
     decision["kyc_required"] = decision["action"] == "review"

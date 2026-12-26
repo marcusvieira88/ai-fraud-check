@@ -61,7 +61,9 @@ def test_api_scores_a_user(world, monkeypatch):
 
     from fraudcheck.api import app as api
 
-    monkeypatch.setattr(api, "WORLD", WORLD)
+    from fraudcheck.api import lab
+
+    monkeypatch.setattr(lab, "STATE", lab.State(WORLD))
     client = TestClient(api.app)
     assert client.get("/health").json()["ok"]
     from fraudcheck.storage.db import Store
@@ -71,6 +73,39 @@ def test_api_scores_a_user(world, monkeypatch):
     assert body["action"] in {"approve", "hold", "review", "block"}
     assert set(body["layer_scores"]) == {"l1", "l2", "l3", "l4"}
 
+
+
+def test_lab_ui_flow(world, monkeypatch):
+    """The UI's helper endpoints: honest user is paid, a farm of shared payouts is blocked."""
+    from fastapi.testclient import TestClient
+
+    from fraudcheck.api import app as api
+    from fraudcheck.api import lab
+
+    monkeypatch.setattr(lab, "STATE", lab.State(WORLD))
+    lab.STATE.mode = "rules"  # no trained model needed
+    client = TestClient(api.app)
+    assert client.get("/ui").status_code == 200
+    play = {"levels": 30, "minutes_per_level": 5, "jitter": 1, "sessions": 4, "hours_between_sessions": 12}
+
+    honest = client.post("/lab/install", json={"truth": "honest"}).json()["user_id"]
+    d = client.post("/lab/play", json={"user_id": honest, **play}).json()
+    assert d["balance"]["available"] == 2.0  # milestones at level 10 and 25
+    d = client.post("/lab/cashout", json={"user_id": honest, "minutes_after_last_activity": 600}).json()
+    assert d["cashout_result"]["action"] == "approve" and d["balance"]["paid_out"] == 2.0
+    assert client.post("/lab/cashout", json={"user_id": honest, "amount": 5}).status_code == 400
+
+    bot = client.post("/lab/install", json={"device": "emulator", "ip_kind": "datacenter",
+                                            "signed_postback": False}).json()
+    assert bot["decision"]["action"] == "block"
+    assert any(r.startswith("hard:emulator_on_datacenter") for r in bot["decision"]["reasons"])
+
+    for _ in range(3):
+        uid = client.post("/lab/install", json={"truth": "bonus_farmer"}).json()["user_id"]
+        client.post("/lab/play", json={"user_id": uid, **play})
+        d = client.post("/lab/cashout", json={"user_id": uid, "payout_account": "paypal:farm@x"}).json()
+    assert any(r.startswith("L4:shared_payout_account") for r in d["decision"]["reasons"])
+    assert client.get("/lab/summary").json()["users"] > 1000
 
 def test_feedback_trains_both_models_and_tunes_thresholds_per_model(world, monkeypatch, tmp_path):
     from fraudcheck.common import load_rules

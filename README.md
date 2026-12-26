@@ -63,6 +63,19 @@ Layers L1–L4 are hand-written rules and statistics (`config/rules.yaml`), so e
 
 `make feedback` prints each model's 5-fold cross-validated ROC AUC / average precision on the labels and its most important features.
 
+## The web UI
+
+`make up` (after `make demo`) and open http://localhost:9000/ui (or `make ui`). You can:
+
+1. **Create an install** with a pattern: honest player, honest on VPN, click injection, click flooding, bot install (emulator + datacenter + unsigned postback), device farm account (same phone as another user), bonus farmer, scripted gameplay. Or set the fields yourself.
+2. **Play**: send session + level-up events at a chosen pace. "Timing randomness" 1 is human-like (random gaps), 0 is a script with perfect timing. Reaching level 10 / 25 / 50 pays a reward.
+3. **Balance & cashout**: earned, available, pending, paid out, refused. Request a cashout: normal, instant (1 min after a reward), to a shared payout account, or as an account takeover (new device + new country + new payout account). Held cashouts can be paid or refused by you as the reviewer.
+4. **Decision**: approve / hold / review / block, the risk score, a bar per layer, and every signal that fired with a plain-English explanation.
+
+The top bar switches the world (`week1`, `week2`) and the scoring mode (rules only, anomaly, logistic, boosting), and shows how many fraudsters are caught and how many honest users get friction. Users created in the UI are stored in the same tables as the simulated ones; `make demo` resets everything.
+
+The UI uses the endpoints under `/lab` (see `/docs`).
+
 ## The real-time API
 
 `make up` starts the API at http://localhost:9000/docs (Swagger UI). It works on world `week1` (change with `FRAUD_WORLD=week2 make up`).
